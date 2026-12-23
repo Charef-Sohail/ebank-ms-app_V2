@@ -1,0 +1,119 @@
+{
+  "info": {
+    "name": "Ebank • Parties 1 à 3",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "gateway",
+      "value": "http://127.0.0.1:9999"
+    },
+    {
+      "key": "accountId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Clients",
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/CUSTOMER-SERVICE/customers",
+        "header": []
+      }
+    },
+    {
+      "name": "Client 1",
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/CUSTOMER-SERVICE/customers/1",
+        "header": []
+      }
+    },
+    {
+      "name": "Comptes",
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/EBANK-SERVICE/accounts",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"accountId\", pm.response.json()[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Compte et titulaire",
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/EBANK-SERVICE/accounts/{{accountId}}",
+        "header": []
+      }
+    },
+    {
+      "name": "Nouveau client",
+      "request": {
+        "method": "POST",
+        "url": "{{gateway}}/CUSTOMER-SERVICE/customers",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Salma\",\n  \"email\": \"salma@example.com\"\n}"
+        }
+      }
+    },
+    {
+      "name": "Nouveau compte",
+      "request": {
+        "method": "POST",
+        "url": "{{gateway}}/EBANK-SERVICE/accounts",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customerId\": 1,\n  \"type\": \"CURRENT_ACCOUNT\",\n  \"balance\": 500\n}"
+        }
+      }
+    },
+    {
+      "name": "Mode",
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/EBANK-BOT/mode",
+        "header": []
+      }
+    },
+    {
+      "name": "chat",
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/EBANK-BOT/chat?query=Liste%20les%20clients&conversationId=postman",
+        "header": []
+      }
+    },
+    {
+      "name": "chatStream",
+      "request": {
+        "method": "GET",
+        "url": "{{gateway}}/EBANK-BOT/chatStream?query=Liste%20les%20clients&conversationId=postman",
+        "header": []
+      }
+    }
+  ]
+}

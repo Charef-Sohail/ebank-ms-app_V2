@@ -1,0 +1,326 @@
+<aside>
+  <a class="brand" href="#accueil"
+    ><span class="mark"><lucide-icon [img]="ico.Landmark" [size]="23" /></span>Ebank</a
+  >
+  <small>ESPACE DE GESTION</small>
+  <nav>
+    @for (item of nav; track item.id) {
+    <a [href]="'#'+item.id" [class.active]="page===item"
+      ><lucide-icon [img]="item.icon" />{{item.name}}</a
+    >
+    }
+  </nav>
+  <footer>
+    <span class="avatar">SC</span>
+    <div>
+      Sohail Charef
+      <p>Mode démo</p>
+    </div>
+  </footer>
+</aside>
+@if (busy()) {
+<div class="progress"></div>
+}
+<main>
+  <header>
+    <div>
+      <p class="eyebrow">Ebank &nbsp; / &nbsp; {{page.name}}</p>
+      <h1>{{ page.name }}</h1>
+    </div>
+    <div class="actions">
+      <button
+        class="icon"
+        aria-label="Actualiser"
+        title="Actualiser"
+        (click)="refresh()"
+        [disabled]="busy()>0"
+      >
+        <lucide-icon [img]="ico.RefreshCw" />
+      </button>
+      @if(page.id==='assistant'){
+      <button class="primary" (click)="reset()" [disabled]="asking">
+        <lucide-icon [img]="ico.RotateCcw" />Nouvelle discussion
+      </button>
+      } @else if(page.id==='clients'){
+      <button class="primary" (click)="open('Nouveau client')">
+        <lucide-icon [img]="ico.Plus" />Nouveau client
+      </button>
+      } @else {
+      <button class="primary" (click)="open('Nouveau compte')" [disabled]="!clients.length">
+        <lucide-icon [img]="ico.Plus" />Nouveau compte
+      </button>
+      }
+    </div>
+  </header>
+  @if(error){
+  <p class="error" role="alert">{{error}}</p>
+  } @if(notice){
+  <p class="notice" role="status">{{notice}}</p>
+  } @if(page.id==='assistant'){
+  <section class="chat">
+    <div class="chatHead">
+      <span class="mark"><lucide-icon [img]="ico.Sparkles" /></span>
+      <div>
+        <b>Assistant Ebank</b>
+        <p>
+          {{mode==='Gemini'?'Gemini · Outils MCP en lecture seule':mode?'Commandes MCP · Sans clé
+          IA':'Bot indisponible ou en cours de démarrage'}}
+        </p>
+      </div>
+    </div>
+    <div class="messages" aria-live="polite">
+      @if(!messages.length){
+      <div class="welcome">
+        <lucide-icon [img]="ico.MessagesSquare" [size]="38" />
+        <h2>Que souhaites-tu consulter ?</h2>
+        <p>
+          {{mode==='Gemini'?'Pose une question sur les clients ou leurs comptes.':'Choisis une commande
+          pour interroger les microservices.'}}
+        </p>
+        <div class="suggestions">
+          @for(s of suggestions;track s){<button (click)="ask(s)">{{s}}</button>}
+        </div>
+      </div>
+      } @for(msg of messages;track $index){
+      <div class="bubble" [class.mine]="msg.mine">{{msg.text||'Consultation en cours…'}}</div>
+      }
+    </div>
+    <form class="composer" (ngSubmit)="ask(query)">
+      <input
+        name="query"
+        maxlength="1000"
+        autocomplete="off"
+        [(ngModel)]="query"
+        placeholder="Écris un message…"
+        aria-label="Message"
+      />
+      <button class="primary" [disabled]="asking||!query.trim()" aria-label="Envoyer">
+        <lucide-icon [img]="ico.Send" />
+      </button>
+    </form>
+    <p class="caption">Données fictives uniquement · Ne saisis aucune information sensible.</p>
+  </section>
+  } @else if(!loaded){ @if(!error){
+  <section class="empty">Connexion aux microservices…</section>
+  } } @else { @if(page.id==='accueil'){
+  <div class="overview">
+    <section class="hero">
+      <svg viewBox="0 0 560 280" preserveAspectRatio="none" aria-hidden="true">
+        @for (n of [].constructor(32);track $index) {
+        <path
+          [attr.d]="'M '+(210+$index*5)+' 310 C '+(490+$index*4)+' '+(210-$index*2)+' '+(280+$index*6)+' '+(100-$index*3)+' 620 '+(5+$index*5)"
+        />
+        }
+      </svg>
+      <div class="row">
+        Solde cumulé
+        <button aria-label="Afficher ou masquer le solde" (click)="hidden=!hidden">
+          <lucide-icon [img]="hidden?ico.EyeOff:ico.Eye" />
+        </button>
+      </div>
+      <strong>{{hidden?'••••••':(total|number:'1.2-2')}} <span>MAD</span></strong>
+      <div class="stats">
+        <a href="#clients"><lucide-icon [img]="ico.Users" /> <b>{{clients.length}}</b> clients</a>
+        <a href="#comptes"><lucide-icon [img]="ico.Wallet" /> <b>{{accounts.length}}</b> comptes</a>
+      </div>
+    </section>
+    <section class="split">
+      <h2>Répartition des comptes</h2>
+      <div class="chart">
+        <div class="donut" [style.background]="'conic-gradient(#315af4 '+share+'%, #34c7ad 0)'">
+          <div>
+            <b>{{accounts.length}}</b>
+            <p>comptes</p>
+          </div>
+        </div>
+        <div class="legend">
+          <p><i></i>Courants</p>
+          <b>{{currents}} <span>· {{share|number:'1.0-0'}} %</span></b>
+          <p><i class="green"></i>Épargne</p>
+          <b
+            >{{accounts.length-currents}}
+            <span>· {{(accounts.length?100-share:0)|number:'1.0-0'}} %</span></b
+          >
+        </div>
+      </div>
+    </section>
+  </div>
+  }
+  <section class="records">
+    <div class="bar">
+      @if(page.id==='accueil'){
+      <h2>Derniers comptes ouverts</h2>
+      <a class="link" href="#comptes">Voir tout <lucide-icon [img]="ico.ArrowRight" /></a>
+      } @else {
+      <label class="search"
+        ><lucide-icon [img]="ico.Search" /><input
+          type="search"
+          aria-label="Rechercher"
+          [(ngModel)]="search"
+          (ngModelChange)="pageNo=0"
+          [placeholder]="page.id==='clients'?'Nom, e-mail ou identifiant':'Titulaire ou référence'"
+      /></label>
+      @if(page.id==='comptes'){<select
+        aria-label="Type de compte"
+        [(ngModel)]="filter"
+        (ngModelChange)="pageNo=0"
+      >
+        <option value="">Tous les types</option>
+        <option value="CURRENT_ACCOUNT">Courant</option>
+        <option value="SAVING_ACCOUNT">Épargne</option></select
+      >} }
+    </div>
+    <div class="scroll">
+      <table [class.clientTable]="page.id==='clients'">
+        @if(page.id==='clients'){
+        <thead>
+          <tr>
+            <th>Client</th>
+            <th>E-mail</th>
+            <th>Identifiant</th>
+            <th>Comptes</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(c of customers.slice(pageNo*8,pageNo*8+8);track c.id){
+          <tr (click)="open('Fiche client',c.id)">
+            <td>
+              <button class="person"><span class="avatar">{{c.name[0]}}</span>{{c.name}}</button>
+            </td>
+            <td>{{c.email}}</td>
+            <td>#{{c.id}}</td>
+            <td>{{owned(c.id).length}}</td>
+            <td><lucide-icon [img]="ico.ChevronRight" /></td>
+          </tr>
+          }@empty{
+          <tr>
+            <td class="empty" colspan="5">Aucun client trouvé.</td>
+          </tr>
+          }
+        </tbody>
+        } @else {
+        <thead>
+          <tr>
+            <th>Titulaire</th>
+            <th>Référence</th>
+            <th>Type</th>
+            <th>Ouverture</th>
+            <th class="amount">Solde</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for(a of visible;track a.id){
+          <tr (click)="inspect(a)">
+            <td>
+              <button class="person">
+                <span class="avatar" [class.mint]="a.customerId%3===2" [class.lilac]="a.customerId%3===0"
+                  >{{(customer(a.customerId)?.name||'?')[0]}}</span
+                >{{customer(a.customerId)?.name||'Client #'+a.customerId}}
+              </button>
+            </td>
+            <td class="ref">{{a.id.slice(0,8)}}</td>
+            <td>
+              <span class="pill" [class.saving]="a.type==='SAVING_ACCOUNT'">{{types[a.type]}}</span>
+            </td>
+            <td>{{a.createdAt|date:'dd MMM yyyy'}}</td>
+            <td class="amount">{{hidden?'••••••':(a.balance|number:'1.2-2')}} MAD</td>
+            <td><lucide-icon [img]="ico.ChevronRight" /></td>
+          </tr>
+          }@empty{
+          <tr>
+            <td class="empty" colspan="6">Aucun compte trouvé.</td>
+          </tr>
+          }
+        </tbody>
+        }
+      </table>
+    </div>
+    @if(page.id!=='accueil'&&lastPage>0){
+    <div class="pages">
+      <button class="icon" aria-label="Précédent" [disabled]="pageNo===0" (click)="pageNo=pageNo-1">
+        <lucide-icon [img]="ico.ChevronLeft" />
+      </button>
+      {{pageNo+1}} / {{lastPage+1}}
+      <button class="icon" aria-label="Suivant" [disabled]="pageNo>=lastPage" (click)="pageNo=pageNo+1">
+        <lucide-icon [img]="ico.ChevronRight" />
+      </button>
+    </div>
+    }
+  </section>
+  }
+</main>
+<dialog #dialog aria-labelledby="modalTitle" (cancel)="saving ? $event.preventDefault() : null">
+  <div class="bar">
+    <h2 id="modalTitle">{{modal}}</h2>
+    <button class="icon" aria-label="Fermer" [disabled]="saving" (click)="dialog.close()">
+      <lucide-icon [img]="ico.X" />
+    </button>
+  </div>
+  @if(detail){
+  <div class="body">
+    <p>Référence</p>
+    <b class="ref">{{detail.id}}</b>
+    <p>Titulaire · OpenFeign</p>
+    <b>{{detailError || detail.customer?.name || 'Vérification…'}}</b>
+    <p>Type</p>
+    {{types[detail.type]}}
+    <p>Solde</p>
+    <b>{{hidden?'••••••':(detail.balance|number:'1.2-2')}} MAD</b>
+    <p>Ouvert le</p>
+    {{detail.createdAt|date:'dd MMMM yyyy à HH:mm'}}
+  </div>
+  } @else if(modal==='Fiche client' && owner){
+  <div class="body">
+    <h2>{{owner.name}}</h2>
+    <p>{{owner.email}}</p>
+    <h3>Comptes associés</h3>
+    @for(a of owned(owner.id);track a.id){<button class="account" (click)="inspect(a)">
+      {{types[a.type]}} · {{a.id.slice(0,8)}} <lucide-icon [img]="ico.ChevronRight" /></button
+    >} @empty{
+    <p>Aucun compte pour le moment.</p>
+    } <button class="primary" (click)="open('Nouveau compte',owner.id)">Ouvrir un compte</button>
+  </div>
+  } @else {
+  <form #form="ngForm" (ngSubmit)="form.valid && save()" class="body">
+    @if(modal==='Nouveau client'){
+    <label
+      >Nom complet<input required pattern=".*\S.*" maxlength="100" name="name" [(ngModel)]="name"
+    /></label>
+    <label
+      >Adresse e-mail<input required type="email" email maxlength="200" name="email" [(ngModel)]="email"
+    /></label>
+    } @else {
+    <label
+      >Titulaire<select name="owner" required [(ngModel)]="clientId">
+        <option [ngValue]="null">Choisir un client</option>
+        @for(c of clients;track c.id){
+        <option [ngValue]="c.id">{{c.name}} · #{{c.id}}</option>
+        }
+      </select></label
+    >
+    <label
+      >Type<select name="type" [(ngModel)]="accountType">
+        <option value="CURRENT_ACCOUNT">Courant</option>
+        <option value="SAVING_ACCOUNT">Épargne</option>
+      </select></label
+    >
+    <label
+      >Solde initial (MAD)<input
+        required
+        name="balance"
+        type="number"
+        min="0"
+        step="0.01"
+        [(ngModel)]="balance"
+    /></label>
+    } @if(formError){
+    <div class="error">{{formError}}</div>
+    }
+    <button type="submit" class="primary" [disabled]="form.invalid||saving">
+      {{saving?'Enregistrement…':'Enregistrer'}}
+    </button>
+  </form>
+  }
+</dialog>
