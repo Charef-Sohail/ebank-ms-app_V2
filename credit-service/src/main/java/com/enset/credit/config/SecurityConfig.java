@@ -40,6 +40,13 @@ class SecurityConfig {
                                                 ctx.getRequest().getHeader("X-Bot-Secret")
                                         )
                         ))
+                        .requestMatchers("/mcp", "/mcp/**")
+                        .access((auth, ctx) -> new AuthorizationDecision(
+                                secret.length() >= 32 &&
+                                        secret.equals(
+                                                ctx.getRequest().getHeader("X-Bot-Secret")
+                                        )
+                        ))
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         .requestMatchers("/credits/conseiller/**").hasRole("CONSEILLER")
                         .requestMatchers("/credits", "/credits/moi", "/credits/moi/**").hasRole("CLIENT")

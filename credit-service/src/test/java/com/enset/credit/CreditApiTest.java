@@ -191,4 +191,70 @@ class CreditApiTest {
 
         assertEquals(400, link(44, expired));
     }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    com.enset.credit.telegram.TelegramDepositService deposits;
+    @Test
+    void telegramDeposit() throws Exception {
+
+        // Compte Telegram non associé
+        assertThrows(
+                IllegalStateException.class,
+                () -> deposits.deposit(
+                        98,
+                        1,
+                        "5000",
+                        12
+                )
+        );
+
+        // Association du client
+        assertEquals(
+                204,
+                link(99, issue("sara"))
+        );
+
+        // Première demande
+        String reference = deposits.deposit(
+                99,
+                7,
+                "5000.50",
+                12
+        );
+
+        assertNotNull(reference);
+
+        // Rejeu de la même confirmation
+        String secondReference = deposits.deposit(
+                99,
+                7,
+                "5000.50",
+                12
+        );
+
+        assertEquals(reference, secondReference);
+
+        // Consultation depuis l'API Angular
+        var demandes = mapper.readTree(
+                request("sara", "/moi", null, 200)
+        );
+
+        // Une seule demande enregistrée
+        assertEquals(1, demandes.size());
+
+        assertEquals(
+                reference,
+                demandes.get(0).get("reference").asString()
+        );
+
+        assertEquals(
+                "TELEGRAM",
+                demandes.get(0).get("canal").asString()
+        );
+
+        assertEquals(
+                "EN_ATTENTE",
+                demandes.get(0).get("statut").asString()
+        );
+    }
 }
