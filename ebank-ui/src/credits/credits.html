@@ -9,14 +9,14 @@
             Nouvelle demande
         </button>
 
-        <button>
+        <button
                 [class.selected]="activeTab === 'historique'"
-                (click)="openHistory()"
+                (click)="openHistory()">
             <lucide-icon [img]="ico.FileText" [size]="18" />
             Mes demandes
         </button>
 
-        <button>
+        <button
                 [class.selected]="activeTab === 'conseiller'"
                 (click)="openAdvisor()">
             <lucide-icon [img]="ico.ClipboardList" [size]="18" />
@@ -271,7 +271,7 @@
 
                         </button>
 
-                        <button>
+                        <button
                                 class="credit-primary"
                                 (click)="openHistory()">
 

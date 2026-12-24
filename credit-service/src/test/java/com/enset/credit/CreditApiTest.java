@@ -63,4 +63,42 @@ class CreditApiTest {
         assertEquals(1,stats.get("acceptees").asInt());
         assertTrue(stats.get("delaiMoyenSecondes").isNumber());
     }
+
+    @Test
+    void telegramCode() throws Exception {
+
+        String path = "/moi/telegram/code";
+
+        // Utilisateur non authentifié
+        request(null, path, "{}", 401);
+
+        // Conseiller non autorisé
+        request("agent", path, "{}", 403);
+
+        // Première génération
+        var first = mapper.readTree(
+                request("alice", path, "{}", 200)
+        );
+
+        // Renouvellement
+        var second = mapper.readTree(
+                request("alice", path, "{}", 200)
+        );
+
+        // Vérification du format du code
+        assertTrue(
+                first.get("code")
+                        .asString()
+                        .matches("[a-f0-9]{32}")
+        );
+
+        // Les deux codes doivent être différents
+        assertNotEquals(
+                first.get("code"),
+                second.get("code")
+        );
+
+        // Présence de la date d'expiration
+        assertTrue(first.has("expiration"));
+    }
 }
