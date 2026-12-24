@@ -1,6 +1,14 @@
 {
-  "/CUSTOMER-SERVICE/**": { "target": "http://127.0.0.1:9999" },
-  "/EBANK-SERVICE/**": { "target": "http://127.0.0.1:9999" },
-  "/EBANK-BOT/**": { "target": "http://127.0.0.1:9999" },
-  "/CREDIT-SERVICE/**": { "target": "http://127.0.0.1:9999" }
+  "/CUSTOMER-SERVICE/**": {
+    "target": "http://127.0.0.1:9999"
+  },
+  "/EBANK-SERVICE/**": {
+    "target": "http://127.0.0.1:9999"
+  },
+  "/EBANK-BOT/**": {
+    "target": "http://127.0.0.1:9999"
+  },
+  "/CREDIT-SERVICE/**": {
+    "target": "http://127.0.0.1:9999"
+  }
 }
