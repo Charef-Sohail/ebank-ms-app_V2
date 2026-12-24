@@ -11,8 +11,14 @@ import org.springframework.security.oauth2.jwt.*;
 import tools.jackson.databind.json.JsonMapper;
 import static org.junit.jupiter.api.Assertions.*;
 
-@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties={"spring.datasource.url=jdbc:h2:mem:testcredit","eureka.client.enabled=false"})
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {
+                "TELEGRAM_LINK_SECRET=01234567890123456789012345678901",
+                "spring.datasource.url=jdbc:h2:mem:testcredit",
+                "eureka.client.enabled=false"
+        }
+)
 class CreditApiTest {
     @TestConfiguration
     static class Identities {
@@ -22,6 +28,8 @@ class CreditApiTest {
                     .build();
         }
     }
+
+
     @LocalServerPort int port;
     private final HttpClient client = HttpClient.newHttpClient();
     private final JsonMapper mapper = new JsonMapper();
@@ -100,5 +108,87 @@ class CreditApiTest {
 
         // Présence de la date d'expiration
         assertTrue(first.has("expiration"));
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    org.springframework.jdbc.core.JdbcTemplate db;
+
+    String issue(String user) throws Exception {
+
+        return mapper.readTree(
+                        request(
+                                user,
+                                "/moi/telegram/code",
+                                "{}",
+                                200
+                        )
+                )
+                .get("code")
+                .asString();
+    }
+
+    int link(long id, String code) throws Exception {
+
+        var req = HttpRequest.newBuilder(
+                        URI.create(
+                                "http://127.0.0.1:"
+                                        + port
+                                        + "/internal/telegram/link"
+                        )
+                )
+                .header("Content-Type", "application/json")
+                .header(
+                        "X-Bot-Secret",
+                        "01234567890123456789012345678901"
+                )
+                .POST(
+                        HttpRequest.BodyPublishers.ofString(
+                                mapper.writeValueAsString(
+                                        Map.of(
+                                                "telegramId", id,
+                                                "code", code
+                                        )
+                                )
+                        )
+                )
+                .build();
+
+        return client.send(
+                req,
+                HttpResponse.BodyHandlers.discarding()
+        ).statusCode();
+    }
+
+    @Test
+    void linkOnce() throws Exception {
+
+        // Génération d'un code
+        String code = issue("bob");
+
+        // Association réussie
+        assertEquals(204, link(42, code));
+
+        // Réutilisation interdite
+        assertEquals(400, link(43, code));
+
+        // Telegram déjà associé
+        assertEquals(409, link(42, issue("eve")));
+
+        // Client déjà associé
+        assertEquals(409, link(43, issue("bob")));
+
+        // Simulation d'un code expiré
+        String expired = issue("tom");
+
+        db.update(
+                """
+                update telegram_code
+                set expiration = current_timestamp
+                where client = ?
+                """,
+                "tom"
+        );
+
+        assertEquals(400, link(44, expired));
     }
 }
