@@ -26,6 +26,7 @@
     </div>
 
     @if (activeTab === 'depot') {
+
         <section class="credit-card">
 
             <div class="credit-icon">
@@ -35,13 +36,262 @@
             <h2>Demander un crédit</h2>
 
             <p>
-                Indiquez le montant souhaité et la durée de remboursement
-                pour déposer votre demande de crédit.
+                Complétez votre demande de financement en quelques étapes.
             </p>
 
-        </section>
-    }
+            <div class="steps">
 
+                <div class="step" [class.current]="step === 'form'">
+                    <span>1</span>
+                    Saisie
+                </div>
+
+                <div class="step-line"></div>
+
+                <div class="step"
+                     [class.current]="step === 'confirmation'">
+                    <span>2</span>
+                    Confirmation
+                </div>
+
+                <div class="step-line"></div>
+
+                <div class="step" [class.current]="step === 'success'">
+                    <span>3</span>
+                    Dépôt
+                </div>
+
+            </div>
+
+            @if (error) {
+                <div class="credit-error" role="alert">
+                    {{ error }}
+                </div>
+            }
+
+            <!-- Etape 1 : Formulaire -->
+
+            @if (step === 'form') {
+
+                <form
+                        class="credit-form"
+                        (ngSubmit)="prepareConfirmation()">
+
+                    <div class="form-grid">
+
+                        <div class="form-field">
+
+                            <label for="montant">
+                                Montant du crédit
+                            </label>
+
+                            <div class="input-container">
+
+                                <lucide-icon
+                                        [img]="ico.Banknote"
+                                        [size]="19" />
+
+                                <input
+                                        id="montant"
+                                        name="montant"
+                                        type="number"
+                                        [(ngModel)]="montant"
+                                        min="0.01"
+                                        step="0.01"
+                                        placeholder="Ex. 50 000"
+                                        required />
+
+                                <span>MAD</span>
+
+                            </div>
+
+                        </div>
+
+                        <div class="form-field">
+
+                            <label for="dureeMois">
+                                Durée de remboursement
+                            </label>
+
+                            <div class="input-container">
+
+                                <lucide-icon
+                                        [img]="ico.CalendarDays"
+                                        [size]="19" />
+
+                                <input
+                                        id="dureeMois"
+                                        name="dureeMois"
+                                        type="number"
+                                        [(ngModel)]="dureeMois"
+                                        min="1"
+                                        step="1"
+                                        placeholder="Ex. 36"
+                                        required />
+
+                                <span>Mois</span>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="credit-actions">
+
+                        <button
+                                type="submit"
+                                class="credit-primary"
+                                [disabled]="!isValid">
+
+                            Continuer
+
+                            <lucide-icon
+                                    [img]="ico.ArrowRight"
+                                    [size]="18" />
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+            }
+
+            <!-- Etape 2 : Confirmation -->
+
+            @if (step === 'confirmation') {
+
+                <div class="credit-summary">
+
+                    <h3>Récapitulatif de votre demande</h3>
+
+                    <div class="summary-row">
+
+                        <span>Montant demandé</span>
+
+                        <strong>
+                            {{ montant | number:'1.2-2' }} MAD
+                        </strong>
+
+                    </div>
+
+                    <div class="summary-row">
+
+                        <span>Durée de remboursement</span>
+
+                        <strong>
+                            {{ dureeMois }} mois
+                        </strong>
+
+                    </div>
+
+                    <div class="summary-row">
+
+                        <span>Canal de dépôt</span>
+
+                        <strong>Application Web</strong>
+
+                    </div>
+
+                </div>
+
+                <p class="confirmation-message">
+                    Vérifiez les informations avant de confirmer.
+                    Votre demande sera transmise à un conseiller.
+                </p>
+
+                <div class="credit-actions">
+
+                    <button
+                            class="credit-secondary"
+                            (click)="goBack()"
+                            [disabled]="submitting">
+
+                        <lucide-icon
+                                [img]="ico.ArrowLeft"
+                                [size]="18" />
+
+                        Modifier
+
+                    </button>
+
+                    <button
+                            class="credit-primary"
+                            (click)="submitCredit()"
+                            [disabled]="submitting">
+
+                        <lucide-icon
+                                [img]="ico.Send"
+                                [size]="18" />
+
+                        {{ submitting ? 'Envoi en cours...' : 'Confirmer le dépôt' }}
+
+                    </button>
+
+                </div>
+
+            }
+
+            <!-- Etape 3 : Succès -->
+
+            @if (step === 'success' && createdCredit) {
+
+                <div class="credit-success">
+
+                    <div class="success-icon">
+
+                        <lucide-icon
+                                [img]="ico.CircleCheck"
+                                [size]="42" />
+
+                    </div>
+
+                    <h2>Demande déposée avec succès</h2>
+
+                    <p>
+                        Votre demande est en attente de traitement.
+                    </p>
+
+                    <div class="credit-reference">
+
+                        <span>Référence de votre demande</span>
+
+                        <strong>{{ createdCredit.reference }}</strong>
+
+                    </div>
+
+                    <div class="credit-actions">
+
+                        <button
+                                class="credit-secondary"
+                                (click)="resetForm()">
+
+                            Nouvelle demande
+
+                        </button>
+
+                        <button
+                                class="credit-primary"
+                                (click)="activeTab = 'historique'">
+
+                            Mes demandes
+
+                            <lucide-icon
+                                    [img]="ico.ArrowRight"
+                                    [size]="18" />
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            }
+
+        </section>
+
+    }
     @if (activeTab === 'historique') {
         <section class="credit-card">
 

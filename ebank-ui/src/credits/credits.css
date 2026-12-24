@@ -97,3 +97,278 @@
         padding: 20px;
     }
 }
+
+/* Progression */
+
+.steps {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 35px 0;
+    max-width: 650px;
+}
+
+.step {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: #94a3b8;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.step span {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    background: #f1f5f9;
+    border-radius: 50%;
+}
+
+.step.current {
+    color: #3155ff;
+}
+
+.step.current span {
+    background: #3155ff;
+    color: white;
+}
+
+.step-line {
+    flex: 1;
+    height: 2px;
+    background: #e5eaf2;
+}
+
+/* Formulaire */
+
+.credit-form {
+    max-width: 800px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.form-field {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.form-field label {
+    font-size: 14px;
+    font-weight: 650;
+    color: #142544;
+}
+
+.input-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 16px;
+    height: 54px;
+    border: 1px solid #dce3ee;
+    border-radius: 12px;
+    color: #94a3b8;
+    background: #fff;
+    transition: all 0.2s;
+}
+
+.input-container:focus-within {
+    border-color: #3155ff;
+    box-shadow: 0 0 0 3px #eaf0ff;
+}
+
+.input-container input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    box-shadow: none;
+    padding: 0;
+    background: transparent;
+    font: inherit;
+    font-size: 15px;
+    color: #142544;
+}
+
+.input-container span {
+    font-size: 13px;
+    font-weight: 650;
+    color: #64748b;
+}
+
+/* Boutons */
+
+.credit-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 30px;
+}
+
+.credit-primary,
+.credit-secondary {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 22px;
+    border-radius: 11px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.credit-primary {
+    border: 1px solid #3155ff;
+    background: #3155ff;
+    color: white;
+}
+
+.credit-primary:hover:not(:disabled) {
+    background: #2142e7;
+}
+
+.credit-secondary {
+    border: 1px solid #dce3ee;
+    color: #475569;
+    background: white;
+}
+
+.credit-secondary:hover:not(:disabled) {
+    background: #f1f5f9;
+}
+
+.credit-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Confirmation */
+
+.credit-summary {
+    background: #f7f9ff;
+    border: 1px solid #e2e8ff;
+    padding: 24px;
+    border-radius: 16px;
+    max-width: 750px;
+}
+
+.credit-summary h3 {
+    margin: 0 0 20px;
+    color: #142544;
+    font-size: 17px;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid #e5eaf2;
+    font-size: 14px;
+}
+
+.summary-row:last-child {
+    border-bottom: none;
+}
+
+.summary-row span {
+    color: #64748b;
+}
+
+.summary-row strong {
+    color: #142544;
+}
+
+.credit-card .confirmation-message {
+    margin-top: 20px;
+    font-size: 13px;
+}
+
+/* Succès */
+
+.credit-success {
+    text-align: center;
+    padding: 25px 0;
+}
+
+.success-icon {
+    width: 78px;
+    height: 78px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 20px;
+    background: #dcfce7;
+    color: #16a34a;
+    border-radius: 50%;
+}
+
+.credit-reference {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: #f7f9ff;
+    border: 1px dashed #b9c8ff;
+    border-radius: 14px;
+    padding: 22px;
+    margin: 24px auto;
+    max-width: 450px;
+    overflow-wrap: anywhere;
+}
+
+.credit-reference span {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.credit-reference strong {
+    color: #3155ff;
+    font-size: 15px;
+}
+
+.credit-success .credit-actions {
+    justify-content: center;
+}
+
+/* Erreurs */
+
+.credit-error {
+    background: #fff1f2;
+    border: 1px solid #fecdd3;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 20px;
+    color: #be123c;
+    font-size: 14px;
+}
+
+/* Responsive */
+
+@media (max-width: 650px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .steps {
+        gap: 8px;
+    }
+
+    .step {
+        flex-direction: column;
+        font-size: 11px;
+    }
+
+    .credit-actions button {
+        width: 100%;
+    }
+}
