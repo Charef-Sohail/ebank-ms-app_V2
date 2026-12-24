@@ -3,6 +3,7 @@ package com.enset.credit.telegram;
 import com.enset.credit.entities.Credit;
 import com.enset.credit.entities.TelegramReceipt;
 import jakarta.persistence.*;
+import com.enset.credit.services.CreditEventService;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -16,6 +17,14 @@ public class TelegramDepositService {
 
     @PersistenceContext
     private EntityManager em;
+
+    private final CreditEventService creditEventService;
+
+    public TelegramDepositService(
+            CreditEventService creditEventService
+    ) {
+        this.creditEventService = creditEventService;
+    }
 
     @Transactional
     public String deposit(
@@ -71,6 +80,7 @@ public class TelegramDepositService {
         );
 
         em.persist(credit);
+        creditEventService.creditCreated(credit);
 
         UUID ref = credit.vue().reference();
 

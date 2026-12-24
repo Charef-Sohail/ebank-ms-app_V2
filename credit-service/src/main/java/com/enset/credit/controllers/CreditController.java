@@ -12,13 +12,22 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
+import com.enset.credit.services.CreditEventService;
 
 @RestController
 @RequestMapping("/credits")
 public class CreditController {
     private final CreditRepository repository;
-    CreditController(CreditRepository repository) { this.repository = repository; }
 
+    private final CreditEventService creditEventService;
+
+    CreditController(
+            CreditRepository repository,
+            CreditEventService creditEventService
+    ) {
+        this.repository = repository;
+        this.creditEventService = creditEventService;
+    }
     public record Depot(BigDecimal montant, int dureeMois) {}
     public record Decision(Credit.Statut statut, String motif) {}
     public record Indicateurs(long enAttente, long acceptees, long refusees, Double delaiMoyenSecondes) {}
@@ -32,9 +41,24 @@ public class CreditController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    public Credit.Vue deposer(@AuthenticationPrincipal Jwt jwt, @RequestBody Depot demande) {
-        Credit c = Credit.deposer(sujet(jwt), demande.montant(), demande.dureeMois(), Credit.Canal.ANGULAR);
-        return repository.save(c).vue();
+    public Credit.Vue deposer(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestBody Depot demande
+    ) {
+
+        Credit credit = Credit.deposer(
+                sujet(jwt),
+                demande.montant(),
+                demande.dureeMois(),
+                Credit.Canal.ANGULAR
+        );
+
+        Credit savedCredit = repository.save(credit);
+
+        // Enregistrement de l'événement de création
+        creditEventService.creditCreated(savedCredit);
+
+        return savedCredit.vue();
     }
 
     @GetMapping("/moi")
@@ -55,12 +79,29 @@ public class CreditController {
 
     @PostMapping("/conseiller/{reference}/decision")
     @Transactional
-    public Credit.Vue decider(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID reference,
-                              @RequestBody Decision decision) {
-        Credit c = repository.findByReference(reference)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        c.decider(decision.statut(), decision.motif(), sujet(jwt));
-        return c.vue();
+    public Credit.Vue decider(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID reference,
+            @RequestBody Decision decision
+    ) {
+
+        Credit credit = repository.findByReference(reference)
+                .orElseThrow(() ->
+                        new ResponseStatusException(
+                                HttpStatus.NOT_FOUND
+                        )
+                );
+
+        credit.decider(
+                decision.statut(),
+                decision.motif(),
+                sujet(jwt)
+        );
+
+        // Enregistrement de l'événement de décision
+        creditEventService.creditDecided(credit);
+
+        return credit.vue();
     }
 
     @GetMapping("/conseiller/dashboard")
