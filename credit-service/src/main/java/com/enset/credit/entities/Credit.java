@@ -18,15 +18,16 @@ public class Credit {
     @Column(nullable=false, precision=19, scale=2) BigDecimal montant;
     int dureeMois;
     @Enumerated(EnumType.STRING) Canal canal;
-    @Enumerated(EnumType.STRING) Statut statut;
-    Instant deposeLe;
-    Instant traiteLe;
+    @Enumerated(EnumType.STRING)
+    public Statut statut;
+    public Instant deposeLe;
+    public Instant traiteLe;
     @Column(length=1000) String motif;
     String conseiller;
 
     protected Credit() {}
 
-    static Credit deposer(String client, BigDecimal montant, int mois, Canal canal) {
+    public static Credit deposer(String client, BigDecimal montant, int mois, Canal canal) {
         if (client == null || client.isBlank() || canal == null || montant == null || montant.signum() <= 0
                 || montant.scale() > 2 || montant.precision() - (long)montant.scale() > 17 || mois < 1) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Demande invalide");
@@ -42,7 +43,7 @@ public class Credit {
         return c;
     }
 
-    void decider(Statut decision, String motif, String conseiller) {
+    public void decider(Statut decision, String motif, String conseiller) {
         if (statut != Statut.EN_ATTENTE)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Décision déjà enregistrée");
         if (decision == null || decision == Statut.EN_ATTENTE || motif == null || motif.isBlank()
@@ -56,7 +57,7 @@ public class Credit {
 
     public record Vue(UUID reference, String client, BigDecimal montant, int dureeMois, Canal canal,
                       Statut statut, Instant deposeLe, Instant traiteLe, String motif) {}
-    Vue vue() {
+    public Vue vue() {
         return new Vue(reference, client, montant, dureeMois, canal, statut, deposeLe, traiteLe, motif);
     }
 }

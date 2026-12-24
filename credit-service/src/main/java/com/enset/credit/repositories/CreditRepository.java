@@ -8,7 +8,7 @@ import com.enset.credit.entities.Credit;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.*;
 
-interface CreditRepository extends JpaRepository<Credit, UUID> {
+public interface CreditRepository extends JpaRepository<Credit, UUID> {
     List<Credit> findByClientOrderByDeposeLeDesc(String client);
     Optional<Credit> findByReferenceAndClient(UUID reference, String client);
     List<Credit> findAllByOrderByDeposeLeDesc();
