@@ -11,7 +11,7 @@
 
         <button
                 [class.selected]="activeTab === 'historique'"
-                (click)="activeTab = 'historique'">
+                (click)="openHistory()"
             <lucide-icon [img]="ico.FileText" [size]="18" />
             Mes demandes
         </button>
@@ -273,7 +273,7 @@
 
                         <button
                                 class="credit-primary"
-                                (click)="activeTab = 'historique'">
+                                (click)="openHistory()"
 
                             Mes demandes
 
@@ -293,17 +293,227 @@
 
     }
     @if (activeTab === 'historique') {
+
         <section class="credit-card">
 
-            <h2>Mes demandes de crédit</h2>
+            <div class="history-header">
 
-            <p>
-                Consultez vos demandes et suivez leur état d'avancement.
-            </p>
+                <div>
+                    <h2>Mes demandes de crédit</h2>
+
+                    <p>
+                        Consultez et suivez vos demandes de financement.
+                    </p>
+                </div>
+
+                <div class="history-controls">
+
+                    <select [(ngModel)]="statusFilter"
+                            aria-label="Filtrer par statut">
+
+                        <option value="ALL">Tous les statuts</option>
+                        <option value="EN_ATTENTE">En attente</option>
+                        <option value="ACCEPTEE">Acceptées</option>
+                        <option value="REFUSEE">Refusées</option>
+
+                    </select>
+
+                    <button
+                            class="credit-secondary"
+                            (click)="loadCredits()"
+                            [disabled]="loadingCredits"
+                            title="Actualiser"
+                            aria-label="Actualiser">
+
+                        <lucide-icon
+                                [img]="ico.RefreshCw"
+                                [size]="18" />
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- Chargement -->
+
+            @if (loadingCredits) {
+
+                <div class="credit-empty">
+                    <div class="credit-spinner"></div>
+                    <p>Chargement de vos demandes...</p>
+                </div>
+
+            }
+
+            <!-- Erreur -->
+
+            @else if (historyError) {
+
+                <div class="credit-error" role="alert">
+                    {{ historyError }}
+                </div>
+
+            }
+
+            <!-- Liste vide -->
+
+            @else if (filteredCredits.length === 0) {
+
+                <div class="credit-empty">
+
+                    <lucide-icon
+                            [img]="ico.FileText"
+                            [size]="42" />
+
+                    <h3>Aucune demande trouvée</h3>
+
+                    @if (credits.length === 0) {
+
+                        <p>
+                            Vous n'avez pas encore déposé de demande de crédit.
+                        </p>
+
+                        <button
+                                class="credit-primary"
+                                (click)="resetForm(); activeTab = 'depot'">
+
+                            <lucide-icon [img]="ico.Plus" [size]="18" />
+
+                            Nouvelle demande
+
+                        </button>
+
+                    } @else {
+
+                        <p>
+                            Aucune demande ne correspond à ce filtre.
+                        </p>
+
+                    }
+
+                </div>
+
+            }
+
+            <!-- Tableau -->
+
+            @else {
+
+                <div class="credit-table-container">
+
+                    <table class="credit-table">
+
+                        <thead>
+                        <tr>
+                            <th>Référence</th>
+                            <th>Montant</th>
+                            <th>Durée</th>
+                            <th>Canal</th>
+                            <th>Date de dépôt</th>
+                            <th>Statut</th>
+                            <th>Détails</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+
+                            @for (credit of filteredCredits; track credit.reference) {
+
+                                <tr>
+
+                                    <td>
+                  <span
+                          class="reference-text"
+                          [title]="credit.reference">
+
+                    #{{ credit.reference.slice(0, 8).toUpperCase() }}
+
+                  </span>
+                                    </td>
+
+                                    <td>
+                                        <strong>
+                                            {{ credit.montant | number:'1.2-2' }} MAD
+                                        </strong>
+                                    </td>
+
+                                    <td>
+                                        {{ credit.dureeMois }} mois
+                                    </td>
+
+                                    <td>
+
+                  <span class="credit-channel">
+
+                    <lucide-icon
+                            [img]="credit.canal === 'TELEGRAM'
+                        ? ico.MessageCircle
+                        : ico.Globe"
+                            [size]="16" />
+
+                      {{ credit.canal === 'TELEGRAM'
+                      ? 'Telegram'
+                      : 'Web' }}
+
+                  </span>
+
+                                    </td>
+
+                                    <td>
+                                        {{ credit.deposeLe | date:'dd/MM/yyyy' }}
+                                    </td>
+
+                                    <td>
+
+                  <span
+                          class="status-badge"
+                          [ngClass]="getStatusClass(credit.statut)">
+
+                    {{ getStatusLabel(credit.statut) }}
+
+                  </span>
+
+                                    </td>
+
+                                    <td>
+
+                                        <button
+                                                class="detail-button"
+                                                (click)="openDetails(credit)"
+                                                title="Voir les détails"
+                                                aria-label="Voir les détails">
+
+                                            <lucide-icon
+                                                    [img]="ico.Eye"
+                                                    [size]="18" />
+
+                                        </button>
+
+                                    </td>
+
+                                </tr>
+
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="history-footer">
+
+                    {{ filteredCredits.length }}
+                    demande(s) affichée(s)
+
+                </div>
+
+            }
 
         </section>
-    }
 
+    }
     @if (activeTab === 'conseiller') {
         <section class="credit-card">
 
@@ -314,6 +524,139 @@
             </p>
 
         </section>
+    }
+
+    @if (selectedCredit && activeTab === 'historique') {
+
+        <div
+                class="credit-overlay"
+                (click)="closeDetails()">
+
+            <section
+                    class="credit-modal"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="credit-detail-title"
+                    (click)="$event.stopPropagation()"
+                    (keydown.escape)="closeDetails()">
+
+                <div class="modal-header">
+
+                    <h2 id="credit-detail-title">
+                        Détails de la demande
+                    </h2>
+
+                    <button
+                            class="detail-button"
+                            aria-label="Fermer"
+                            (click)="closeDetails()">
+
+                        <lucide-icon [img]="ico.X" [size]="20" />
+
+                    </button>
+
+                </div>
+
+                <div class="credit-reference">
+
+                    <span>Référence complète</span>
+
+                    <strong>
+                        {{ selectedCredit.reference }}
+                    </strong>
+
+                </div>
+
+                <div class="summary-row">
+                    <span>Montant</span>
+
+                    <strong>
+                        {{ selectedCredit.montant | number:'1.2-2' }} MAD
+                    </strong>
+                </div>
+
+                <div class="summary-row">
+                    <span>Durée</span>
+
+                    <strong>
+                        {{ selectedCredit.dureeMois }} mois
+                    </strong>
+                </div>
+
+                <div class="summary-row">
+                    <span>Canal</span>
+
+                    <strong>
+                        {{ selectedCredit.canal === 'TELEGRAM'
+                        ? 'Telegram'
+                        : 'Application Web' }}
+                    </strong>
+                </div>
+
+                <div class="summary-row">
+                    <span>Date de dépôt</span>
+
+                    <strong>
+                        {{ selectedCredit.deposeLe | date:'dd/MM/yyyy HH:mm' }}
+                    </strong>
+                </div>
+
+                <div class="summary-row">
+
+                    <span>Statut</span>
+
+                    <span
+                            class="status-badge"
+                            [ngClass]="getStatusClass(selectedCredit.statut)">
+
+          {{ getStatusLabel(selectedCredit.statut) }}
+
+        </span>
+
+                </div>
+
+                @if (selectedCredit.traiteLe) {
+
+                    <div class="summary-row">
+
+                        <span>Date de traitement</span>
+
+                        <strong>
+                            {{ selectedCredit.traiteLe | date:'dd/MM/yyyy HH:mm' }}
+                        </strong>
+
+                    </div>
+
+                }
+
+                @if (selectedCredit.motif) {
+
+                    <div class="decision-reason">
+
+                        <h3>Motif de la décision</h3>
+
+                        <p>{{ selectedCredit.motif }}</p>
+
+                    </div>
+
+                }
+
+                <div class="credit-actions">
+
+                    <button
+                            class="credit-secondary"
+                            (click)="closeDetails()">
+
+                        Fermer
+
+                    </button>
+
+                </div>
+
+            </section>
+
+        </div>
+
     }
 
 </div>

@@ -63,6 +63,15 @@ export class CreditsComponent {
     submitting = false;
     error = '';
 
+    credits: Credit[] = [];
+
+    selectedCredit: Credit | null = null;
+
+    loadingCredits = false;
+    historyError = '';
+
+    statusFilter = 'ALL';
+
     get isValid(): boolean {
         return this.montant !== null
             && this.montant > 0
@@ -144,5 +153,98 @@ export class CreditsComponent {
         this.createdCredit = null;
         this.error = '';
         this.step = 'form';
+    }
+
+    openHistory(): void {
+        this.activeTab = 'historique';
+        this.selectedCredit = null;
+        this.statusFilter = 'ALL';
+        this.loadCredits();
+    }
+
+    loadCredits(): void {
+        if (this.loadingCredits) return;
+
+        this.loadingCredits = true;
+        this.historyError = '';
+        this.selectedCredit = null;
+        this.credits = [];
+
+        this.creditService.getMyCredits()
+            .pipe(
+                finalize(() => this.loadingCredits = false)
+            )
+            .subscribe({
+                next: (credits) => {
+                    this.credits = credits;
+                },
+                error: (err) => {
+                    switch (err.status) {
+                        case 401:
+                            this.historyError =
+                                'Veuillez vous connecter pour consulter vos demandes.';
+                            break;
+
+                        case 403:
+                            this.historyError =
+                                'Vous ne disposez pas des autorisations nécessaires.';
+                            break;
+
+                        default:
+                            this.historyError =
+                                'Impossible de récupérer vos demandes.';
+                    }
+                }
+            });
+    }
+
+    get filteredCredits(): Credit[] {
+        if (this.statusFilter === 'ALL') {
+            return this.credits;
+        }
+
+        return this.credits.filter(
+            credit => credit.statut === this.statusFilter
+        );
+    }
+
+    getStatusLabel(status: string): string {
+        switch (status) {
+            case 'EN_ATTENTE':
+                return 'En attente';
+
+            case 'ACCEPTEE':
+                return 'Acceptée';
+
+            case 'REFUSEE':
+                return 'Refusée';
+
+            default:
+                return status;
+        }
+    }
+
+    getStatusClass(status: string): string {
+        switch (status) {
+            case 'EN_ATTENTE':
+                return 'pending';
+
+            case 'ACCEPTEE':
+                return 'accepted';
+
+            case 'REFUSEE':
+                return 'rejected';
+
+            default:
+                return '';
+        }
+    }
+
+    openDetails(credit: Credit): void {
+        this.selectedCredit = credit;
+    }
+
+    closeDetails(): void {
+        this.selectedCredit = null;
     }
 }
