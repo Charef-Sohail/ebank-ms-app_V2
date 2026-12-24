@@ -24,6 +24,10 @@ import {
   ChevronLeft,
   Sparkles,
   RotateCcw,
+  Clock,
+  CircleX,
+  Globe,
+  MessageCircle
 } from 'lucide-angular';
 import { Bank, Customer, Account, AccountType, busy } from './bank';
 
@@ -58,6 +62,11 @@ export class App {
     Sparkles,
     RotateCcw,
     HandCoins,
+    RefreshCw,
+    Clock,
+    CircleX,
+    Globe,
+    MessageCircle
   };
   readonly nav = [
     { id: 'accueil', name: 'Vue d’ensemble', icon: LayoutDashboard },

@@ -14,7 +14,10 @@ import {
     CircleCheck,
     Send,
     CalendarDays,
-    Banknote
+    Banknote,
+    Check,
+    Search,
+    LockKeyhole
 } from 'lucide-angular';
 
 import {
@@ -48,7 +51,10 @@ export class CreditsComponent {
         CircleCheck,
         Send,
         CalendarDays,
-        Banknote
+        Banknote,
+        Check,
+        Search,
+        LockKeyhole
     };
 
     activeTab: 'depot' | 'historique' | 'conseiller' = 'depot';
@@ -71,6 +77,24 @@ export class CreditsComponent {
     historyError = '';
 
     statusFilter = 'ALL';
+
+    allCredits: Credit[] = [];
+
+    advisorFilter = 'ALL';
+    advisorSearch = '';
+
+    loadingAdvisor = false;
+    advisorError = '';
+    advisorSuccess = '';
+
+    decisionCredit: Credit | null = null;
+
+    decisionStatus: 'ACCEPTEE' | 'REFUSEE' = 'ACCEPTEE';
+
+    decisionReason = '';
+    decisionError = '';
+
+    processingDecision = false;
 
     get isValid(): boolean {
         return this.montant !== null
@@ -246,5 +270,168 @@ export class CreditsComponent {
 
     closeDetails(): void {
         this.selectedCredit = null;
+    }
+
+    openAdvisor(): void {
+        this.activeTab = 'conseiller';
+        this.advisorFilter = 'ALL';
+        this.advisorSearch = '';
+        this.advisorSuccess = '';
+        this.loadAllCredits();
+    }
+
+    loadAllCredits(): void {
+        if (this.loadingAdvisor) return;
+
+        this.loadingAdvisor = true;
+        this.advisorError = '';
+        this.allCredits = [];
+
+        this.creditService.getAllCredits()
+            .pipe(
+                finalize(() => this.loadingAdvisor = false)
+            )
+            .subscribe({
+                next: (credits) => {
+                    this.allCredits = credits;
+                },
+                error: (err) => {
+                    switch (err.status) {
+                        case 401:
+                            this.advisorError =
+                                'Veuillez vous connecter pour accéder à cet espace.';
+                            break;
+
+                        case 403:
+                            this.advisorError =
+                                'Cet espace est réservé aux conseillers.';
+                            break;
+
+                        default:
+                            this.advisorError =
+                                'Impossible de récupérer les demandes de crédit.';
+                    }
+                }
+            });
+    }
+
+    get filteredAdvisorCredits(): Credit[] {
+        const search = this.advisorSearch.trim().toLowerCase();
+
+        return this.allCredits.filter(credit => {
+
+            const matchesStatus =
+                this.advisorFilter === 'ALL'
+                || credit.statut === this.advisorFilter;
+
+            const matchesSearch =
+                credit.reference.toLowerCase().includes(search)
+                || credit.client.toLowerCase().includes(search);
+
+            return matchesStatus && matchesSearch;
+        });
+    }
+
+    openDecision(
+        credit: Credit,
+        status: 'ACCEPTEE' | 'REFUSEE'
+    ): void {
+
+        if (credit.statut !== 'EN_ATTENTE') return;
+
+        this.decisionCredit = credit;
+        this.decisionStatus = status;
+        this.decisionReason = '';
+        this.decisionError = '';
+        this.advisorSuccess = '';
+    }
+
+    closeDecision(): void {
+        if (this.processingDecision) return;
+
+        this.decisionCredit = null;
+        this.decisionReason = '';
+        this.decisionError = '';
+    }
+
+    confirmDecision(): void {
+        if (
+            !this.decisionCredit ||
+            this.processingDecision ||
+            this.decisionCredit.statut !== 'EN_ATTENTE'
+        ) {
+            return;
+        }
+
+        const motif = this.decisionReason.trim();
+
+        if (!motif || motif.length > 1000) {
+            this.decisionError =
+                'Veuillez saisir un motif valide de 1 à 1000 caractères.';
+            return;
+        }
+
+        const reference = this.decisionCredit.reference;
+
+        this.processingDecision = true;
+        this.decisionError = '';
+
+        this.creditService.decideCredit(reference, {
+            statut: this.decisionStatus,
+            motif: motif
+        })
+            .pipe(
+                finalize(() => this.processingDecision = false)
+            )
+            .subscribe({
+                next: (updatedCredit) => {
+
+                    this.allCredits = this.allCredits.map(credit =>
+                        credit.reference === updatedCredit.reference
+                            ? updatedCredit
+                            : credit
+                    );
+
+                    this.advisorSuccess =
+                        updatedCredit.statut === 'ACCEPTEE'
+                            ? 'La demande a été acceptée avec succès.'
+                            : 'La demande a été refusée avec succès.';
+
+                    this.decisionCredit = null;
+                    this.decisionReason = '';
+                },
+
+                error: (err) => {
+                    switch (err.status) {
+
+                        case 400:
+                            this.decisionError =
+                                'Le motif ou la décision est invalide.';
+                            break;
+
+                        case 401:
+                            this.decisionError =
+                                'Votre session a expiré.';
+                            break;
+
+                        case 403:
+                            this.decisionError =
+                                'Vous ne pouvez pas traiter cette demande.';
+                            break;
+
+                        case 409:
+                            this.decisionCredit = null;
+                            this.advisorSuccess = '';
+                            this.loadAllCredits();
+                            this.advisorError =
+                                'Cette demande a déjà été traitée.';
+                            break;
+
+                        default:
+                            this.decisionError =
+                                'Impossible de confirmer la décision. Actualisez la liste.';
+                    }
+                }
+            });
     }
 }

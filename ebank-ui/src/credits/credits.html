@@ -9,16 +9,16 @@
             Nouvelle demande
         </button>
 
-        <button
+        <button>
                 [class.selected]="activeTab === 'historique'"
                 (click)="openHistory()"
             <lucide-icon [img]="ico.FileText" [size]="18" />
             Mes demandes
         </button>
 
-        <button
+        <button>
                 [class.selected]="activeTab === 'conseiller'"
-                (click)="activeTab = 'conseiller'">
+                (click)="openAdvisor()"
             <lucide-icon [img]="ico.ClipboardList" [size]="18" />
             Espace conseiller
         </button>
@@ -271,7 +271,7 @@
 
                         </button>
 
-                        <button
+                        <button>
                                 class="credit-primary"
                                 (click)="openHistory()"
 
@@ -318,7 +318,7 @@
 
                     </select>
 
-                    <button
+                    <button>
                             class="credit-secondary"
                             (click)="loadCredits()"
                             [disabled]="loadingCredits"
@@ -374,7 +374,7 @@
                             Vous n'avez pas encore déposé de demande de crédit.
                         </p>
 
-                        <button
+                        <button>
                                 class="credit-primary"
                                 (click)="resetForm(); activeTab = 'depot'">
 
@@ -478,7 +478,7 @@
 
                                     <td>
 
-                                        <button
+                                        <button>
                                                 class="detail-button"
                                                 (click)="openDetails(credit)"
                                                 title="Voir les détails"
@@ -515,15 +515,289 @@
 
     }
     @if (activeTab === 'conseiller') {
+
         <section class="credit-card">
 
-            <h2>Gestion des demandes</h2>
+            <div class="history-header">
 
-            <p>
-                Consultez et traitez les demandes de crédit des clients.
-            </p>
+                <div>
+                    <h2>Gestion des demandes de crédit</h2>
+
+                    <p>
+                        Consultez et traitez les demandes de financement.
+                    </p>
+                </div>
+
+                <button>
+                        class="credit-secondary"
+                        (click)="loadAllCredits()"
+                        [disabled]="loadingAdvisor">
+
+                    <lucide-icon
+                            [img]="ico.RefreshCw"
+                            [size]="18" />
+
+                    Actualiser
+
+                </button>
+
+            </div>
+
+            <!-- Recherche et filtres -->
+
+            <div class="advisor-toolbar">
+
+                <div class="advisor-search">
+
+                    <lucide-icon
+                            [img]="ico.Search"
+                            [size]="18" />
+
+                    <input
+                            type="search"
+                            [(ngModel)]="advisorSearch"
+                            placeholder="Rechercher par référence ou client..."
+                            aria-label="Rechercher une demande" />
+
+                </div>
+
+                <div class="history-controls">
+
+                    <select
+                            [(ngModel)]="advisorFilter"
+                            aria-label="Filtrer par statut">
+
+                        <option value="ALL">Tous les statuts</option>
+                        <option value="EN_ATTENTE">En attente</option>
+                        <option value="ACCEPTEE">Acceptées</option>
+                        <option value="REFUSEE">Refusées</option>
+
+                    </select>
+
+                </div>
+
+            </div>
+
+            <!-- Succès -->
+
+            @if (advisorSuccess) {
+
+                <div class="advisor-success" role="status">
+
+                    <lucide-icon
+                            [img]="ico.CircleCheck"
+                            [size]="19" />
+
+                    {{ advisorSuccess }}
+
+                </div>
+
+            }
+
+            <!-- Erreur -->
+
+            @if (advisorError) {
+
+                <div class="credit-error" role="alert">
+                    {{ advisorError }}
+                </div>
+
+            }
+
+            <!-- Chargement -->
+
+            @if (loadingAdvisor) {
+
+                <div class="credit-empty">
+                    <div class="credit-spinner"></div>
+                    <p>Chargement des demandes...</p>
+                </div>
+
+            }
+
+            @else if (filteredAdvisorCredits.length === 0 && !advisorError) {
+
+                <div class="credit-empty">
+
+                    <lucide-icon
+                            [img]="ico.ClipboardList"
+                            [size]="42" />
+
+                    <h3>Aucune demande trouvée</h3>
+
+                    <p>
+                        Aucune demande ne correspond aux critères sélectionnés.
+                    </p>
+
+                </div>
+
+            }
+
+            @else if (filteredAdvisorCredits.length > 0) {
+
+                <div class="credit-table-container">
+
+                    <table class="credit-table">
+
+                        <thead>
+
+                        <tr>
+                            <th>Référence</th>
+                            <th>Client</th>
+                            <th>Montant</th>
+                            <th>Durée</th>
+                            <th>Canal</th>
+                            <th>Date</th>
+                            <th>Statut</th>
+                            <th>Actions</th>
+                        </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                            @for (
+                                credit of filteredAdvisorCredits;
+                                track credit.reference
+                                    ) {
+
+                                <tr>
+
+                                    <td>
+                  <span
+                          class="reference-text"
+                          [title]="credit.reference">
+
+                    #{{ credit.reference.slice(0, 8).toUpperCase() }}
+
+                  </span>
+                                    </td>
+
+                                    <td>
+                  <span
+                          class="advisor-client"
+                          [title]="credit.client">
+
+                    {{ credit.client }}
+
+                  </span>
+                                    </td>
+
+                                    <td>
+                                        <strong>
+                                            {{ credit.montant | number:'1.2-2' }} MAD
+                                        </strong>
+                                    </td>
+
+                                    <td>
+                                        {{ credit.dureeMois }} mois
+                                    </td>
+
+                                    <td>
+
+                  <span class="credit-channel">
+
+                    <lucide-icon
+                            [img]="credit.canal === 'TELEGRAM'
+                        ? ico.MessageCircle
+                        : ico.Globe"
+                            [size]="16" />
+
+                      {{ credit.canal === 'TELEGRAM'
+                      ? 'Telegram'
+                      : 'Web' }}
+
+                  </span>
+
+                                    </td>
+
+                                    <td>
+                                        {{ credit.deposeLe | date:'dd/MM/yyyy' }}
+                                    </td>
+
+                                    <td>
+
+                  <span
+                          class="status-badge"
+                          [ngClass]="getStatusClass(credit.statut)">
+
+                    {{ getStatusLabel(credit.statut) }}
+
+                  </span>
+
+                                    </td>
+
+                                    <td>
+
+                                        @if (credit.statut === 'EN_ATTENTE') {
+
+                                            <div class="decision-buttons">
+
+                                                <button>
+                                                        class="accept-button"
+                                                        title="Accepter"
+                                                        aria-label="Accepter"
+                                                        (click)="openDecision(credit, 'ACCEPTEE')">
+
+                                                    <lucide-icon
+                                                            [img]="ico.Check"
+                                                            [size]="18" />
+
+                                                </button>
+
+                                                <button
+                                                        class="reject-button"
+                                                        title="Refuser"
+                                                        aria-label="Refuser"
+                                                        (click)="openDecision(credit, 'REFUSEE')">
+
+                                                    <lucide-icon
+                                                            [img]="ico.X"
+                                                            [size]="18" />
+
+                                                </button>
+
+                                            </div>
+
+                                        } @else {
+
+                                            <span
+                                                    class="locked-decision"
+                                                    [title]="credit.motif || 'Décision enregistrée'">
+
+                      <lucide-icon
+                              [img]="ico.LockKeyhole"
+                              [size]="15" />
+
+                      Traitée
+
+                    </span>
+
+                                        }
+
+                                    </td>
+
+                                </tr>
+
+                            }
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="history-footer">
+
+                    {{ filteredAdvisorCredits.length }}
+                    demande(s) affichée(s)
+
+                </div>
+
+            }
 
         </section>
+
     }
 
     @if (selectedCredit && activeTab === 'historique') {
@@ -648,6 +922,167 @@
                             (click)="closeDetails()">
 
                         Fermer
+
+                    </button>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    }
+
+    @if (decisionCredit && activeTab === 'conseiller') {
+
+        <div
+                class="credit-overlay"
+                (click)="closeDecision()">
+
+            <section
+                    class="credit-modal"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="decision-title"
+                    (click)="$event.stopPropagation()"
+                    (keydown.escape)="closeDecision()">
+
+                <div class="modal-header">
+
+                    <h2 id="decision-title">
+
+                        {{ decisionStatus === 'ACCEPTEE'
+                        ? 'Accepter la demande'
+                        : 'Refuser la demande' }}
+
+                    </h2>
+
+                    <button
+                            class="detail-button"
+                            aria-label="Fermer"
+                            (click)="closeDecision()"
+                            [disabled]="processingDecision">
+
+                        <lucide-icon
+                                [img]="ico.X"
+                                [size]="20" />
+
+                    </button>
+
+                </div>
+
+                <div class="credit-reference">
+
+                    <span>Référence de la demande</span>
+
+                    <strong>
+                        {{ decisionCredit.reference }}
+                    </strong>
+
+                </div>
+
+                <div class="summary-row">
+
+                    <span>Client</span>
+
+                    <strong class="decision-client">
+                        {{ decisionCredit.client }}
+                    </strong>
+
+                </div>
+
+                <div class="summary-row">
+
+                    <span>Montant demandé</span>
+
+                    <strong>
+                        {{ decisionCredit.montant | number:'1.2-2' }} MAD
+                    </strong>
+
+                </div>
+
+                <div class="summary-row">
+
+                    <span>Durée</span>
+
+                    <strong>
+                        {{ decisionCredit.dureeMois }} mois
+                    </strong>
+
+                </div>
+
+                <div class="decision-field">
+
+                    <label for="decisionReason">
+
+                        Motif de la décision
+                        <span>*</span>
+
+                    </label>
+
+                    <textarea
+                            id="decisionReason"
+                            [(ngModel)]="decisionReason"
+                            rows="4"
+                            maxlength="1000"
+                            required
+                            [disabled]="processingDecision"
+                            placeholder="Saisissez le motif de votre décision...">
+        </textarea>
+
+                    <small>
+                        {{ decisionReason.length }} / 1000
+                    </small>
+
+                </div>
+
+                <div class="decision-warning">
+
+                    <lucide-icon
+                            [img]="ico.LockKeyhole"
+                            [size]="18" />
+
+                    Cette décision est définitive et ne pourra plus être modifiée.
+
+                </div>
+
+                @if (decisionError) {
+
+                    <div class="credit-error" role="alert">
+                        {{ decisionError }}
+                    </div>
+
+                }
+
+                <div class="credit-actions">
+
+                    <button
+                            class="credit-secondary"
+                            (click)="closeDecision()"
+                            [disabled]="processingDecision">
+
+                        Annuler
+
+                    </button>
+
+                    <button
+                            class="confirm-decision"
+                            [class.confirm-accept]="decisionStatus === 'ACCEPTEE'"
+                            [class.confirm-reject]="decisionStatus === 'REFUSEE'"
+                            [disabled]="!decisionReason.trim() || processingDecision"
+                            (click)="confirmDecision()">
+
+                        @if (processingDecision) {
+
+                            Traitement...
+
+                        } @else {
+
+                            {{ decisionStatus === 'ACCEPTEE'
+                            ? "Confirmer l'acceptation"
+                            : "Confirmer le refus" }}
+
+                        }
 
                     </button>
 
