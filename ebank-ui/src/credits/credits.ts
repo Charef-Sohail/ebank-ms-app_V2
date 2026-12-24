@@ -2,6 +2,7 @@ import { Component, inject, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { CreditDashboardComponent } from './credit-dashboard';
 
 
 import {
@@ -42,7 +43,8 @@ import {
     imports: [
         CommonModule,
         FormsModule,
-        LucideAngularModule
+        LucideAngularModule,
+        CreditDashboardComponent
     ],
     templateUrl: './credits.html',
     styleUrl: './credits.css'
@@ -125,6 +127,8 @@ export class CreditsComponent implements OnDestroy {
     decisionError = '';
 
     processingDecision = false;
+
+    dashboardVersion = 0;
 
     get isValid(): boolean {
         return this.montant !== null
@@ -313,6 +317,8 @@ export class CreditsComponent implements OnDestroy {
     loadAllCredits(): void {
         if (this.loadingAdvisor) return;
 
+        this.dashboardVersion++;
+
         this.loadingAdvisor = true;
         this.advisorError = '';
         this.allCredits = [];
@@ -415,6 +421,7 @@ export class CreditsComponent implements OnDestroy {
             )
             .subscribe({
                 next: (updatedCredit) => {
+                    this.dashboardVersion++;
 
                     this.allCredits = this.allCredits.map(credit =>
                         credit.reference === updatedCredit.reference

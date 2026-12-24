@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 
-final class CreditConversation {
+public final class CreditConversation {
 
     // Brouillon d'une demande de crédit
     record Draft(
@@ -29,7 +29,7 @@ final class CreditConversation {
     // Conversations indépendantes pour chaque utilisateur
     private final Map<Long, Draft> drafts = new HashMap<>();
 
-    synchronized String handle(
+    public synchronized String handle(
             long user,
             String text,
             Instant now
