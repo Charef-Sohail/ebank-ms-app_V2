@@ -1,0 +1,21 @@
+:host {display:block;margin-left:auto}
+.bell {position:relative}
+.badge {position:absolute;right:-7px;top:-7px;background:#c51d42;color:white;font-size:11px;padding:2px 6px;min-width:20px;border-radius:18px;border:2px solid white}
+dialog {margin:auto;padding:0;width:min(485px,94vw);max-height:88dvh;border:0;border-radius:20px;background:white;color:#142544;box-shadow:0 16px 60px #14254433}
+dialog::backdrop {background:#101e394f}
+.top,.line {display:flex;align-items:center;gap:10px;justify-content:space-between}
+.top {padding:20px;border-bottom:1px solid #e2e8f0}
+.top div {flex:1}
+h2 {font-size:20px}
+p,time,.done {color:#52627a;font-size:13px;line-height:1.55}
+.inbox {padding:16px;max-height:65dvh;overflow:auto}
+article {padding:16px;border:1px solid #e2e8f0;border-radius:14px;overflow-wrap:anywhere}
+article + article {margin-top:12px}
+.fresh {background:#f4f7ff;border-color:#c9d6ff}
+.status {font-weight:700;background:#dcfce7;color:#166534;border-radius:20px;padding:5px 10px;font-size:12px}
+.refused {background:#ffe4e6;color:#9f1239}
+strong {display:block;font-size:14px;margin:12px 0 4px}
+.ref {font-size:12px;margin:6px 0 12px}
+.read {font-size:13px;color:#2349cb}
+.problem {color:#a11434;margin-bottom:10px}
+@media(max-width:480px){.top{padding:12px;gap:5px}.top .icon{width:36px}.line{flex-wrap:wrap}}

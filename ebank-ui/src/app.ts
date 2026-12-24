@@ -4,6 +4,7 @@ import { HttpEventType } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Observable, finalize } from 'rxjs';
 import { CreditsComponent } from './credits/credits';
+import { NotificationBell } from './notifications/notification-bell';
 import {
   LucideAngularModule,
   LayoutDashboard,
