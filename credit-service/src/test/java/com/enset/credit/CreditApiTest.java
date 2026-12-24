@@ -16,7 +16,8 @@ import static org.junit.jupiter.api.Assertions.*;
         properties = {
                 "TELEGRAM_LINK_SECRET=01234567890123456789012345678901",
                 "spring.datasource.url=jdbc:h2:mem:testcredit",
-                "eureka.client.enabled=false"
+                "eureka.client.enabled=false",
+                "ebank.kafka.outbox.enabled=false"
         }
 )
 class CreditApiTest {
