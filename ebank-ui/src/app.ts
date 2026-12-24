@@ -62,7 +62,6 @@ export class App {
     Sparkles,
     RotateCcw,
     HandCoins,
-    RefreshCw,
     Clock,
     CircleX,
     Globe,

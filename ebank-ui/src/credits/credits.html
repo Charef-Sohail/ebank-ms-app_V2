@@ -18,7 +18,7 @@
 
         <button>
                 [class.selected]="activeTab === 'conseiller'"
-                (click)="openAdvisor()"
+                (click)="openAdvisor()">
             <lucide-icon [img]="ico.ClipboardList" [size]="18" />
             Espace conseiller
         </button>
@@ -273,7 +273,7 @@
 
                         <button>
                                 class="credit-primary"
-                                (click)="openHistory()"
+                                (click)="openHistory()">
 
                             Mes demandes
 
@@ -318,7 +318,7 @@
 
                     </select>
 
-                    <button>
+                    <button
                             class="credit-secondary"
                             (click)="loadCredits()"
                             [disabled]="loadingCredits"
@@ -374,7 +374,7 @@
                             Vous n'avez pas encore déposé de demande de crédit.
                         </p>
 
-                        <button>
+                        <button
                                 class="credit-primary"
                                 (click)="resetForm(); activeTab = 'depot'">
 
@@ -478,7 +478,7 @@
 
                                     <td>
 
-                                        <button>
+                                        <button
                                                 class="detail-button"
                                                 (click)="openDetails(credit)"
                                                 title="Voir les détails"
@@ -528,7 +528,7 @@
                     </p>
                 </div>
 
-                <button>
+                <button
                         class="credit-secondary"
                         (click)="loadAllCredits()"
                         [disabled]="loadingAdvisor">
@@ -733,7 +733,7 @@
 
                                             <div class="decision-buttons">
 
-                                                <button>
+                                                <button
                                                         class="accept-button"
                                                         title="Accepter"
                                                         aria-label="Accepter"

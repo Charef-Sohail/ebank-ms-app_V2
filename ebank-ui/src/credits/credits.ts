@@ -17,7 +17,12 @@ import {
     Banknote,
     Check,
     Search,
-    LockKeyhole
+    LockKeyhole,
+    RefreshCw,
+    Eye,
+    X,
+    Globe,
+    MessageCircle
 } from 'lucide-angular';
 
 import {
@@ -54,7 +59,12 @@ export class CreditsComponent {
         Banknote,
         Check,
         Search,
-        LockKeyhole
+        LockKeyhole,
+        RefreshCw,
+        Eye,
+        X,
+        Globe,
+        MessageCircle
     };
 
     activeTab: 'depot' | 'historique' | 'conseiller' = 'depot';
