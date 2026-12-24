@@ -1,0 +1,69 @@
+<div class="credit-container">
+
+    <div class="credit-tabs">
+
+        <button
+                [class.selected]="activeTab === 'depot'"
+                (click)="activeTab = 'depot'">
+            <lucide-icon [img]="ico.Plus" [size]="18" />
+            Nouvelle demande
+        </button>
+
+        <button
+                [class.selected]="activeTab === 'historique'"
+                (click)="activeTab = 'historique'">
+            <lucide-icon [img]="ico.FileText" [size]="18" />
+            Mes demandes
+        </button>
+
+        <button
+                [class.selected]="activeTab === 'conseiller'"
+                (click)="activeTab = 'conseiller'">
+            <lucide-icon [img]="ico.ClipboardList" [size]="18" />
+            Espace conseiller
+        </button>
+
+    </div>
+
+    @if (activeTab === 'depot') {
+        <section class="credit-card">
+
+            <div class="credit-icon">
+                <lucide-icon [img]="ico.HandCoins" [size]="28" />
+            </div>
+
+            <h2>Demander un crédit</h2>
+
+            <p>
+                Indiquez le montant souhaité et la durée de remboursement
+                pour déposer votre demande de crédit.
+            </p>
+
+        </section>
+    }
+
+    @if (activeTab === 'historique') {
+        <section class="credit-card">
+
+            <h2>Mes demandes de crédit</h2>
+
+            <p>
+                Consultez vos demandes et suivez leur état d'avancement.
+            </p>
+
+        </section>
+    }
+
+    @if (activeTab === 'conseiller') {
+        <section class="credit-card">
+
+            <h2>Gestion des demandes</h2>
+
+            <p>
+                Consultez et traitez les demandes de crédit des clients.
+            </p>
+
+        </section>
+    }
+
+</div>

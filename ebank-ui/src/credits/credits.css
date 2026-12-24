@@ -1,0 +1,99 @@
+:host {
+    display: block;
+}
+
+.credit-container {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.credit-tabs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: white;
+    padding: 8px;
+    border: 1px solid #e5eaf2;
+    border-radius: 14px;
+    width: fit-content;
+}
+
+.credit-tabs button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #64748b;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.credit-tabs button:hover {
+    background: #f1f5ff;
+    color: #3155ff;
+}
+
+.credit-tabs button.selected {
+    background: #eaf0ff;
+    color: #3155ff;
+}
+
+.credit-card {
+    background: white;
+    border: 1px solid #e5eaf2;
+    border-radius: 18px;
+    padding: 30px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.03);
+}
+
+.credit-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: #eaf0ff;
+    color: #3155ff;
+    margin-bottom: 20px;
+}
+
+.credit-card h2 {
+    font-size: 20px;
+    font-weight: 750;
+    color: #142544;
+    margin: 0 0 10px;
+}
+
+.credit-card p {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #64748b;
+    margin: 0;
+}
+
+@media (max-width: 768px) {
+    .credit-tabs {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        box-sizing: border-box;
+    }
+
+    .credit-tabs button {
+        justify-content: flex-start;
+    }
+
+    .credit-card {
+        padding: 20px;
+    }
+}

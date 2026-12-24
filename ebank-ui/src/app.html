@@ -27,6 +27,7 @@
       <p class="eyebrow">Ebank &nbsp; / &nbsp; {{page.name}}</p>
       <h1>{{ page.name }}</h1>
     </div>
+      @if (page.id !== 'credits') {
     <div class="actions">
       <button
         class="icon"
@@ -35,6 +36,7 @@
         (click)="refresh()"
         [disabled]="busy()>0"
       >
+
         <lucide-icon [img]="ico.RefreshCw" />
       </button>
       @if(page.id==='assistant'){
@@ -51,12 +53,19 @@
       </button>
       }
     </div>
+      }
   </header>
-  @if(error){
-  <p class="error" role="alert">{{error}}</p>
-  } @if(notice){
-  <p class="notice" role="status">{{notice}}</p>
-  } @if(page.id==='assistant'){
+    @if(error && page.id !== 'credits'){
+        <p class="error" role="alert">{{error}}</p>
+    }
+
+    @if(notice && page.id !== 'credits'){
+        <p class="notice" role="status">{{notice}}</p>
+    }
+
+    @if(page.id === 'credits'){
+        <app-credits />
+    } @else if(page.id === 'assistant'){
   <section class="chat">
     <div class="chatHead">
       <span class="mark"><lucide-icon [img]="ico.Sparkles" /></span>

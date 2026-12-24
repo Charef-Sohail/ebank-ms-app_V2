@@ -3,11 +3,13 @@ import { CommonModule } from '@angular/common';
 import { HttpEventType } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Observable, finalize } from 'rxjs';
+import { CreditsComponent } from './credits/credits';
 import {
   LucideAngularModule,
   LayoutDashboard,
   Users,
   Wallet,
+  HandCoins,
   MessagesSquare,
   RefreshCw,
   Plus,
@@ -28,7 +30,12 @@ import { Bank, Customer, Account, AccountType, busy } from './bank';
 @Component({
   selector: 'ebank-root',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    LucideAngularModule,
+    CreditsComponent
+  ],
   templateUrl: './app.html',
 })
 export class App {
@@ -50,11 +57,13 @@ export class App {
     ChevronLeft,
     Sparkles,
     RotateCcw,
+    HandCoins,
   };
   readonly nav = [
     { id: 'accueil', name: 'Vue d’ensemble', icon: LayoutDashboard },
     { id: 'clients', name: 'Clients', icon: Users },
     { id: 'comptes', name: 'Comptes', icon: Wallet },
+    { id: 'credits', name: 'Crédits', icon: HandCoins },
     { id: 'assistant', name: 'Assistant', icon: MessagesSquare },
   ];
   readonly bank = inject(Bank);
