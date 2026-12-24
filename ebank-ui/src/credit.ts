@@ -38,6 +38,11 @@ export interface CreditDashboard {
     delaiMoyenSecondes: number | null;
 }
 
+export interface TelegramLinkCode {
+    code: string;
+    expiration: string;
+}
+
 @Injectable({
     providedIn: 'root'
 })
@@ -46,6 +51,13 @@ export class CreditService {
     private readonly http = inject(HttpClient);
 
     private readonly apiUrl = '/CREDIT-SERVICE/credits';
+
+    generateTelegramCode(): Observable<TelegramLinkCode> {
+        return this.http.post<TelegramLinkCode>(
+            `${this.apiUrl}/moi/telegram/code`,
+            {}
+        );
+    }
 
     // Déposer une demande
     submitCredit(request: CreditRequest): Observable<Credit> {

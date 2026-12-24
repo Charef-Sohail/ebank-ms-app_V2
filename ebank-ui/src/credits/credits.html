@@ -17,6 +17,16 @@
         </button>
 
         <button
+                [class.selected]="activeTab === 'telegram'"
+                (click)="activeTab = 'telegram'">
+
+            <lucide-icon [img]="ico.Send" [size]="18" />
+
+            Telegram
+
+        </button>
+
+        <button
                 [class.selected]="activeTab === 'conseiller'"
                 (click)="openAdvisor()">
             <lucide-icon [img]="ico.ClipboardList" [size]="18" />
@@ -1091,6 +1101,229 @@
             </section>
 
         </div>
+
+    }
+
+    @if (activeTab === 'telegram') {
+
+        <section class="credit-card telegram-card">
+
+            <div class="telegram-header">
+
+                <div class="telegram-icon">
+
+                    <lucide-icon
+                            [img]="ico.Send"
+                            [size]="30" />
+
+                </div>
+
+                <div>
+
+                    <h2>Associer mon compte Telegram</h2>
+
+                    <p>
+                        Déposez vos demandes de crédit directement
+                        depuis votre conversation Telegram.
+                    </p>
+
+                </div>
+
+            </div>
+
+            <!-- Instructions -->
+
+            <div class="telegram-instructions">
+
+                <div class="telegram-step">
+
+                    <span>1</span>
+
+                    <div>
+                        <h3>Générez votre code</h3>
+                        <p>
+                            Un code personnel valable cinq minutes sera créé.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="telegram-step">
+
+                    <span>2</span>
+
+                    <div>
+                        <h3>Ouvrez Telegram</h3>
+                        <p>
+                            Accédez à votre conversation privée avec le bot E-Bank.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="telegram-step">
+
+                    <span>3</span>
+
+                    <div>
+                        <h3>Envoyez la commande</h3>
+                        <p>
+                            Copiez la commande générée et envoyez-la au bot
+                            pour confirmer l'association.
+                        </p>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Erreurs -->
+
+            @if (telegramError) {
+
+                <div class="credit-error" role="alert">
+
+                    {{ telegramError }}
+
+                </div>
+
+            }
+
+            <!-- Génération -->
+
+            @if (!telegramCode) {
+
+                @if (telegramExpiration > 0
+                && remainingSeconds === 0
+                && !generatingCode
+                && !telegramError) {
+
+                    <div class="telegram-expired">
+
+                        <lucide-icon
+                                [img]="ico.Clock"
+                                [size]="18" />
+
+                        Votre code a expiré. Générez un nouveau code.
+
+                    </div>
+
+                }
+
+                <button
+                        class="credit-primary"
+                        (click)="generateTelegramCode()"
+                        [disabled]="generatingCode">
+
+                    <lucide-icon
+                            [img]="ico.Link2"
+                            [size]="18" />
+
+                    {{ generatingCode
+                    ? 'Génération en cours...'
+                    : 'Générer mon code Telegram' }}
+
+                </button>
+
+            }
+
+            <!-- Code généré -->
+
+            @if (telegramCode && remainingSeconds > 0) {
+
+                <div class="telegram-code-box">
+
+                    <div class="telegram-code-header">
+
+                        <h3>Votre commande Telegram</h3>
+
+                        <div
+                                class="telegram-timer"
+                                [class.timer-warning]="remainingSeconds <= 60">
+
+                            <lucide-icon
+                                    [img]="ico.Clock"
+                                    [size]="17" />
+
+                            {{ formattedTime }}
+
+                        </div>
+
+                    </div>
+
+                    <div class="telegram-command">
+
+                        <code>{{ telegramCommand }}</code>
+
+                        <button
+                                class="copy-command"
+                                (click)="copyTelegramCommand()"
+                                [title]="copied ? 'Copié' : 'Copier la commande'">
+
+                            <lucide-icon
+                                    [img]="copied ? ico.Check : ico.Copy"
+                                    [size]="18" />
+
+                            {{ copied ? 'Copié' : 'Copier' }}
+
+                        </button>
+
+                    </div>
+
+                    <div class="telegram-progress">
+
+                        <div
+                                class="telegram-progress-value"
+                                [class.progress-warning]="remainingSeconds <= 60"
+                                [style.width.%]="remainingSeconds / 300 * 100">
+                        </div>
+
+                    </div>
+
+                    <div class="telegram-regenerate">
+
+                        <button
+                                class="credit-secondary"
+                                (click)="generateTelegramCode()"
+                                [disabled]="generatingCode">
+
+                            <lucide-icon
+                                    [img]="ico.RefreshCw"
+                                    [size]="17" />
+
+                            Régénérer
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            }
+
+            <!-- Sécurité -->
+
+            <div class="telegram-security">
+
+                <lucide-icon
+                        [img]="ico.ShieldCheck"
+                        [size]="22" />
+
+                <div>
+
+                    <strong>Sécurité de votre compte</strong>
+
+                    <p>
+                        Ne partagez jamais cette commande avec une autre personne.
+                        Envoyez-la uniquement au bot officiel E-Bank
+                        dans une conversation privée.
+                    </p>
+
+                </div>
+
+            </div>
+
+        </section>
 
     }
 

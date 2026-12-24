@@ -1,7 +1,8 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
+
 
 import {
     LucideAngularModule,
@@ -22,7 +23,11 @@ import {
     Eye,
     X,
     Globe,
-    MessageCircle
+    MessageCircle,
+    Copy,
+    Clock,
+    Link2,
+    ShieldCheck
 } from 'lucide-angular';
 
 import {
@@ -42,7 +47,7 @@ import {
     templateUrl: './credits.html',
     styleUrl: './credits.css'
 })
-export class CreditsComponent {
+export class CreditsComponent implements OnDestroy {
 
     private readonly creditService = inject(CreditService);
 
@@ -64,10 +69,25 @@ export class CreditsComponent {
         Eye,
         X,
         Globe,
-        MessageCircle
+        MessageCircle,
+        Copy,
+        Clock,
+        Link2,
+        ShieldCheck
     };
 
-    activeTab: 'depot' | 'historique' | 'conseiller' = 'depot';
+    telegramCode = '';
+    telegramExpiration = 0;
+    remainingSeconds = 0;
+
+    generatingCode = false;
+    telegramError = '';
+    copied = false;
+
+    private countdownTimer?: ReturnType<typeof setInterval>;
+    private copyTimer?: ReturnType<typeof setTimeout>;
+
+    activeTab: 'depot' | 'historique' | 'conseiller' | 'telegram' = 'depot';
 
     step: 'form' | 'confirmation' | 'success' = 'form';
 
@@ -444,4 +464,151 @@ export class CreditsComponent {
                 }
             });
     }
+
+    generateTelegramCode(): void {
+
+        if (this.generatingCode) return;
+
+        this.generatingCode = true;
+        this.telegramError = '';
+        this.copied = false;
+
+        this.stopCountdown();
+
+        this.telegramCode = '';
+        this.remainingSeconds = 0;
+
+        this.creditService.generateTelegramCode()
+            .pipe(
+                finalize(() => this.generatingCode = false)
+            )
+            .subscribe({
+
+                next: (response) => {
+
+                    this.telegramCode = response.code;
+
+                    this.telegramExpiration =
+                        new Date(response.expiration).getTime();
+
+                    this.startCountdown();
+                },
+
+                error: (err) => {
+
+                    switch (err.status) {
+
+                        case 401:
+                            this.telegramError =
+                                'Veuillez vous connecter pour associer votre compte Telegram.';
+                            break;
+
+                        case 403:
+                            this.telegramError =
+                                'Cette fonctionnalité est réservée aux clients.';
+                            break;
+
+                        default:
+                            this.telegramError =
+                                'Impossible de générer le code Telegram.';
+                    }
+                }
+            });
+    }
+
+    startCountdown(): void {
+
+        this.stopCountdown();
+
+        this.updateCountdown();
+
+        if (this.remainingSeconds > 0) {
+
+            this.countdownTimer = setInterval(() => {
+                this.updateCountdown();
+            }, 1000);
+
+        }
+    }
+
+    updateCountdown(): void {
+
+        const difference = this.telegramExpiration - Date.now();
+
+        this.remainingSeconds = Math.max(
+            0,
+            Math.ceil(difference / 1000)
+        );
+
+        if (this.remainingSeconds <= 0) {
+
+            this.stopCountdown();
+
+            this.telegramCode = '';
+            this.copied = false;
+        }
+    }
+
+    stopCountdown(): void {
+
+        if (this.countdownTimer !== undefined) {
+
+            clearInterval(this.countdownTimer);
+
+            this.countdownTimer = undefined;
+        }
+    }
+
+    get formattedTime(): string {
+
+        const minutes = Math.floor(this.remainingSeconds / 60);
+
+        const seconds = this.remainingSeconds % 60;
+
+        return `${minutes.toString().padStart(2, '0')}:${seconds
+            .toString()
+            .padStart(2, '0')}`;
+    }
+
+    get telegramCommand(): string {
+        return `/link ${this.telegramCode}`;
+    }
+
+    async copyTelegramCommand(): Promise<void> {
+
+        this.updateCountdown();
+
+        if (!this.telegramCode) return;
+
+        this.telegramError = '';
+
+        try {
+
+            await navigator.clipboard.writeText(
+                this.telegramCommand
+            );
+
+            this.copied = true;
+
+            clearTimeout(this.copyTimer);
+
+            this.copyTimer = setTimeout(() => {
+                this.copied = false;
+            }, 3000);
+
+        } catch {
+
+            this.telegramError =
+                'Copiez manuellement la commande affichée.';
+        }
+    }
+
+    ngOnDestroy(): void {
+
+        this.stopCountdown();
+
+        clearTimeout(this.copyTimer);
+    }
+
+
 }
