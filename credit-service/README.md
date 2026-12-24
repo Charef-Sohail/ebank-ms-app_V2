@@ -1,64 +1,41 @@
-import java.net.URI;
-import java.net.http.*;
-import java.util.*;
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.*;
-import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Bean;
-import org.springframework.security.oauth2.jwt.*;
-import tools.jackson.databind.json.JsonMapper;
-import static org.junit.jupiter.api.Assertions.*;
+# Sprint 1 · Demandes de crédit
 
-@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,
-properties={"spring.datasource.url=jdbc:h2:mem:testcredit","eureka.client.enabled=false"})
-class CreditApiTest {
-@TestConfiguration
-static class Identities {
-@Bean JwtDecoder decoder() {
-return token -> Jwt.withTokenValue(token).header("alg","test").subject(token)
-.claim("realm_access", Map.of("roles",List.of(token.equals("agent")?"CONSEILLER":"CLIENT")))
-.build();
-}
-}
-@LocalServerPort int port;
-private final HttpClient client = HttpClient.newHttpClient();
-private final JsonMapper mapper = new JsonMapper();
+Depuis la racine du dépôt, utiliser le JDK 21 et lancer `./mvnw.cmd -pl credit-service clean test` sous Windows.
+Le test démarre Tomcat sur un port libre et une base H2 en mémoire. Seul le décodeur des jetons est simulé pour tester les droits sans instance Keycloak.
 
-    String request(String identity, String path, String body, int status) throws Exception {
-        var builder = HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+port+"/credits"+path));
-        if (identity != null) builder.header("Authorization","Bearer "+identity);
-        if (body != null) builder.header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(body));
-        var response = client.send(builder.build(),HttpResponse.BodyHandlers.ofString());
-        assertEquals(status,response.statusCode(),response.body());
-        return response.body();
-    }
+Pour une exécution locale, lancer Eureka et la Gateway puis CreditApplication dans IntelliJ.
+Le port est 8059. La base H2 est dans data/credit sous le dossier de travail. Ne pas partager ce répertoire.
+Configurer le même dossier de travail à chaque exécution. La route de santé publique est /actuator/health.
 
-    @Test void permissions() throws Exception {
-        request(null,"/moi",null,401);
-        request("a","/conseiller/dashboard",null,403);
-        request("agent","/moi",null,403);
-        request("a","/conseiller/"+UUID.randomUUID()+"/decision","{}",403);
-    }
+## Contrat à valider avec la personne chargée de Keycloak
 
-    @Test void invalidRequests() throws Exception {
-        request("a","","{\"montant\":0,\"dureeMois\":12}",400);
-        request("a","","{\"montant\":100,\"dureeMois\":0}",400);
-        request("agent","/conseiller/dashboard?debut=2026-02-01&fin=2026-01-01",null,400);
-    }
+- KEYCLOAK_ISSUER par défaut http://localhost:8080/realms/ebank
+- CREDIT_AUDIENCE par défaut credit-service. Le client Angular doit obtenir cette audience dans son access token.
+- Rôles de realm CLIENT et CONSEILLER dans realm_access.roles.
+- L'identité est le sub du JWT, jamais un identifiant numérique fourni depuis Angular.
+- Ajouter Authorization: Bearer <access_token> sur les appels. Contrôle des rôles et de la propriété côté serveur.
+- Passer par http://127.0.0.1:9999/CREDIT-SERVICE ou le proxy Angular /CREDIT-SERVICE.
 
-    @Test void lifecycle() throws Exception {
-        var row = mapper.readTree(request("a","","{\"montant\":10000,\"dureeMois\":24}",201));
-        assertEquals("EN_ATTENTE",row.get("statut").asString());
-        String ref = row.get("reference").asString();
-        request("a","/moi/"+ref,null,200);
-        request("b","/moi/"+ref,null,404);
-        assertEquals("[]",request("b","/moi",null,200));
-        String endpoint = "/conseiller/"+ref+"/decision";
-        request("agent",endpoint,"{\"statut\":\"ACCEPTEE\",\"motif\":\" \"}",400);
-        request("agent",endpoint,"{\"statut\":\"ACCEPTEE\",\"motif\":\"Dossier complet\"}",200);
-        request("agent",endpoint,"{\"statut\":\"REFUSEE\",\"motif\":\"Autre\"}",409);
-        var stats = mapper.readTree(request("agent","/conseiller/dashboard",null,200));
-        assertEquals(1,stats.get("acceptees").asInt());
-        assertTrue(stats.get("delaiMoyenSecondes").isNumber());
-    }
-}
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| POST | /credits | CLIENT |
+| GET | /credits/moi | CLIENT |
+| GET | /credits/moi/{reference} | CLIENT propriétaire |
+| GET | /credits/conseiller | CONSEILLER |
+| POST | /credits/conseiller/{reference}/decision | CONSEILLER |
+| GET | /credits/conseiller/dashboard?debut=2026-12-01&fin=2026-12-31 | CONSEILLER |
+
+Dépôt après confirmation dans Angular
+```json
+{"montant":25000.00,"dureeMois":24}
+```
+
+Décision unique
+```json
+{"statut":"ACCEPTEE","motif":"Dossier complet"}
+```
+
+Le refus utilise REFUSEE et impose aussi un motif. Une deuxième décision renvoie 409.
+Le tableau de bord filtre sur la date de dépôt inclusive au Maroc. Les deux bornes sont facultatives.
+La moyenne en secondes est nulle (null) en l’absence de décisions. Les agrégats sont calculés en mémoire pour le jeu pédagogique.
+La confirmation Angular, le lien Telegram, le nouvel outil MCP, les événements Kafka et les notifications seront intégrés aux sprints suivants.
