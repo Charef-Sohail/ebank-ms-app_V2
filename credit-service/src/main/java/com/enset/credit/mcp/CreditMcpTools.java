@@ -1,6 +1,7 @@
 package com.enset.credit.mcp;
 
 import com.enset.credit.telegram.TelegramDepositService;
+import com.enset.credit.telegram.TelegramStatusService;
 
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
@@ -11,10 +12,14 @@ public class CreditMcpTools {
 
     private final TelegramDepositService depositService;
 
+    private final TelegramStatusService statusService;
+
     public CreditMcpTools(
-            TelegramDepositService depositService
+            TelegramDepositService depositService,
+            TelegramStatusService statusService
     ) {
         this.depositService = depositService;
+        this.statusService = statusService;
     }
 
     @McpTool(
@@ -57,5 +62,16 @@ public class CreditMcpTools {
                 montant,
                 dureeMois
         );
+    }
+
+    @McpTool(
+            name = "getMyCreditStatus",
+            description = "Lecture seule : statut d'une demande du client Telegram associé"
+    )
+    public String getMyCreditStatus(
+            @McpToolParam(description = "Identifiant Telegram vérifié") long telegramId,
+            @McpToolParam(description = "Référence UUID de la demande") String reference
+    ) {
+        return statusService.status(telegramId, reference);
     }
 }

@@ -1,7 +1,14 @@
 <div class="credit-container">
 
+    @if (!auth.loggedIn) {
+        <section class="credit-card">
+            <h2>Connectez-vous pour accéder aux crédits</h2>
+            <button type="button" (click)="auth.login()">Se connecter</button>
+        </section>
+    } @else if (auth.isClient || auth.isAdvisor) {
     <div class="credit-tabs">
 
+        @if (auth.isClient) {
         <button
                 [class.selected]="activeTab === 'depot'"
                 (click)="activeTab = 'depot'">
@@ -25,16 +32,20 @@
             Telegram
 
         </button>
+        }
 
+        @if (auth.isAdvisor) {
         <button
                 [class.selected]="activeTab === 'conseiller'"
                 (click)="openAdvisor()">
             <lucide-icon [img]="ico.ClipboardList" [size]="18" />
             Espace conseiller
         </button>
+        }
 
     </div>
 
+    @if (auth.isClient || activeTab === 'conseiller') {
     @if (activeTab === 'depot') {
 
         <section class="credit-card">
@@ -1332,4 +1343,8 @@
 
     }
 
+    }
+    } @else {
+        <p role="alert">Ce compte n'a aucun rôle E-Bank.</p>
+    }
 </div>

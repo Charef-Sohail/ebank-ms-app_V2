@@ -31,6 +31,7 @@ import {
   MessageCircle
 } from 'lucide-angular';
 import { Bank, Customer, Account, AccountType, busy } from './bank';
+import { auth } from './auth';
 
 @Component({
   selector: 'ebank-root',
@@ -39,7 +40,8 @@ import { Bank, Customer, Account, AccountType, busy } from './bank';
     CommonModule,
     FormsModule,
     LucideAngularModule,
-    CreditsComponent
+    CreditsComponent,
+    NotificationBell
   ],
   templateUrl: './app.html',
 })
@@ -77,6 +79,7 @@ export class App {
   ];
   readonly bank = inject(Bank);
   readonly busy = busy;
+  readonly auth = auth;
   readonly types: Record<AccountType, string> = {
     CURRENT_ACCOUNT: 'Courant',
     SAVING_ACCOUNT: 'Épargne',

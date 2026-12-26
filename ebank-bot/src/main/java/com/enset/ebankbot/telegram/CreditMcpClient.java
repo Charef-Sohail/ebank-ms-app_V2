@@ -84,4 +84,31 @@ public class CreditMcpClient {
             client.closeGracefully();
         }
     }
+
+    public String status(long telegramId, String reference) {
+        if (secret == null || secret.length() < 32) {
+            throw new IllegalStateException("Secret MCP non configuré");
+        }
+        var transport = HttpClientStreamableHttpTransport
+                .builder("http://127.0.0.1:8059")
+                .requestBuilder(HttpRequest.newBuilder().header("X-Bot-Secret", secret))
+                .build();
+        var client = McpClient.sync(transport).requestTimeout(Duration.ofSeconds(15)).build();
+        try {
+            client.initialize();
+            var result = client.callTool(new McpSchema.CallToolRequest(
+                    "getMyCreditStatus",
+                    Map.of("telegramId", telegramId, "reference", reference)));
+            if (!Boolean.TRUE.equals(result.isError())) {
+                for (var content : result.content()) {
+                    if (content instanceof McpSchema.TextContent text) {
+                        return text.text().trim().replace("\"", "");
+                    }
+                }
+            }
+            throw new IllegalStateException("Statut indisponible");
+        } finally {
+            client.closeGracefully();
+        }
+    }
 }

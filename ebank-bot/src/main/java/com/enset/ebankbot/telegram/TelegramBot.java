@@ -174,6 +174,9 @@ public class TelegramBot {
                     ❌ /annuler
                     Annuler votre demande en cours.
 
+                    🔎 /statut REFERENCE
+                    Consulter le statut d'une demande.
+
                     ❓ /help
                     Afficher les commandes disponibles.
 
@@ -191,6 +194,13 @@ public class TelegramBot {
 
             sendMessage(chat, result);
 
+            return;
+        }
+
+        // Suivi en lecture seule : avant le brouillon et Gemini
+        if (CreditStatusCommand.matches(text)) {
+            sendMessage(chat, CreditStatusCommand.reply(
+                    user, text, new CreditMcpClient(secret)::status));
             return;
         }
 

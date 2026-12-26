@@ -36,6 +36,7 @@ import {
     CreditRequest,
     CreditService
 } from '../credit';
+import { auth } from '../auth';
 
 @Component({
     selector: 'app-credits',
@@ -89,6 +90,8 @@ export class CreditsComponent implements OnDestroy {
     private countdownTimer?: ReturnType<typeof setInterval>;
     private copyTimer?: ReturnType<typeof setTimeout>;
 
+    readonly auth = auth;
+
     activeTab: 'depot' | 'historique' | 'conseiller' | 'telegram' = 'depot';
 
     step: 'form' | 'confirmation' | 'success' = 'form';
@@ -129,6 +132,10 @@ export class CreditsComponent implements OnDestroy {
     processingDecision = false;
 
     dashboardVersion = 0;
+
+    constructor() {
+        if (auth.isAdvisor) this.openAdvisor();
+    }
 
     get isValid(): boolean {
         return this.montant !== null
@@ -214,6 +221,7 @@ export class CreditsComponent implements OnDestroy {
     }
 
     openHistory(): void {
+        if (!auth.isClient) return;
         this.activeTab = 'historique';
         this.selectedCredit = null;
         this.statusFilter = 'ALL';
@@ -307,6 +315,7 @@ export class CreditsComponent implements OnDestroy {
     }
 
     openAdvisor(): void {
+        if (!auth.isAdvisor) return;
         this.activeTab = 'conseiller';
         this.advisorFilter = 'ALL';
         this.advisorSearch = '';

@@ -11,11 +11,15 @@
     }
   </nav>
   <footer>
-    <span class="avatar">SC</span>
+    @if (auth.loggedIn) {
     <div>
-      Sohail Charef
-      <p>Mode démo</p>
+      {{ auth.name }}
+      <p>{{ auth.isAdvisor ? 'Conseiller' : 'Client' }}</p>
     </div>
+    <button type="button" (click)="auth.logout()">Se déconnecter</button>
+    } @else {
+    <button type="button" (click)="auth.login()">Se connecter</button>
+    }
   </footer>
 </aside>
 @if (busy()) {
@@ -27,7 +31,9 @@
       <p class="eyebrow">Ebank &nbsp; / &nbsp; {{page.name}}</p>
       <h1>{{ page.name }}</h1>
     </div>
+      @if (auth.isClient) {
       <app-notification-bell />
+      }
       @if (page.id !== 'credits') {
     <div class="actions">
       <button

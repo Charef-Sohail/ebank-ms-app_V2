@@ -27,7 +27,6 @@ flowchart TD
     Accounts --> H2A[(H2 comptes)]
     Gateway --> Bot["Assistant · 8058"]
     Telegram --> Bot
-    Discord --> Bot
     Bot -->|MCP| Customers
     Bot -->|MCP| Accounts
     Bot -->|facultatif| Gemini
