@@ -1,86 +1,150 @@
-# Ebank · Microservices, assistant MCP et interface Angular
+# E-Bank · Crédits, Keycloak, Kafka et assistant Telegram (MCP)
 
-Projet pédagogique de Sohail Charef — ENSET Mohammedia.
+Projet pédagogique · ENSET Mohammedia · Encadrant : Pr. Mohamed Youssfi
 
-![Vue d'ensemble Angular](docs/overview.png)
+**Équipe :** Kawtar Khalouf · Sohail Charef · Hamza Elcadi
 
-Ce dépôt couvre les trois parties du cours. Le jeu de données local contient initialement **3 clients, 15 comptes et 110 430 MAD**. Chaque base H2 est réinitialisée quand son service redémarre. Les identifiants de comptes sont générés à chaque lancement.
+Parcours sécurisé de demande de crédit : dépôt depuis Angular ou Telegram, décision du conseiller, notification du client et suivi du statut.
 
-| Partie | Fonctionnalités | Cours |
-| --- | --- | --- |
-| 1 | Clients, comptes, H2, Eureka, Gateway, OpenFeign, Resilience4J, Swagger | [Vidéo 1](https://www.youtube.com/watch?v=cdFz3VemT1Q) |
-| 2 | Spring AI, Gemini, MCP Streamable HTTP, mémoire, REST, Telegram et Discord | [Vidéo 2](https://www.youtube.com/watch?v=JHvxSZTWSsY) |
-| 3 | Tableau de bord Angular, création, recherche, filtres, pagination, détails et assistant | [Vidéo 3](https://www.youtube.com/watch?v=wDheR7_2jkQ) |
-
-> **Usage local et données fictives uniquement.** Les API de cette version sont sans authentification. Un identifiant de conversation organise la mémoire et ne prouve aucune identité. L'activation de Gemini ou des bots peut transmettre des données de démonstration à des tiers. Utiliser uniquement des bots de test privés. Ne jamais publier un jeton dans Git.
-
+> Usage local et données fictives uniquement. Ne jamais publier de jeton, clé ou secret.
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    Angular["Angular · 4200"] --> Gateway["Gateway · 9999"]
-    Gateway --> Customers["Clients · 8056"]
-    Gateway --> Accounts["Comptes · 8057"]
-    Accounts -->|OpenFeign| Customers
-    Customers --> H2C[(H2 clients)]
-    Accounts --> H2A[(H2 comptes)]
-    Gateway --> Bot["Assistant · 8058"]
-    Telegram --> Bot
-    Bot -->|MCP| Customers
-    Bot -->|MCP| Accounts
-    Bot -->|facultatif| Gemini
-    Gateway -.-> Eureka["Eureka · 8761"]
-    Bot -.-> Eureka
-    Customers -.-> Eureka
-    Accounts -.-> Eureka
-```
+![Architecture](docs/architecture.png)
 
-| Service | Accès direct |
+| Composant | Port |
 | --- | --- |
-| Angular 20 | [Vue d'ensemble](http://127.0.0.1:4200) |
-| Registre | [Eureka](http://127.0.0.1:8761) |
-| Clients | [Swagger](http://127.0.0.1:8056/swagger-ui/index.html) |
-| Comptes | [Swagger](http://127.0.0.1:8057/swagger-ui/index.html) |
-| Assistant | [Swagger](http://127.0.0.1:8058/swagger-ui/index.html) |
-| Gateway | [Clients](http://127.0.0.1:9999/CUSTOMER-SERVICE/customers) · [Comptes](http://127.0.0.1:9999/EBANK-SERVICE/accounts) · [Mode du bot](http://127.0.0.1:9999/EBANK-BOT/mode) |
+| Angular | 4200 |
+| Keycloak | 8080 |
+| Eureka | 8761 |
+| Gateway | 9999 |
+| Customer / EBank Service | 8056 / 8057 |
+| EBank Bot | 8058 |
+| Credit / Notification Service | 8059 / 8060 |
+| Kafka | 9092 |
 
-## Utiliser l'assistant
+## Prérequis
 
-**Sans clé** le bot exécute trois commandes déterministes sur les véritables outils MCP. Tester « Liste les clients », « Liste les comptes » et « Solde total ». Dans ce mode, le flux HTTP émet le résultat en une seule fois. Il ne s'agit pas d'un modèle de langage.
+JDK 21, Docker Desktop, Node.js 22.12+, Keycloak, un bot Telegram de test (@BotFather).
 
-**Avec Gemini** Spring AI utilise un modèle, une mémoire par conversation et les quatre outils de lecture. Chaque microservice publie également un outil d'enregistrement, exclu des outils proposés au modèle. Pour les créations, utiliser les formulaires ou les API. Le modèle est configurable selon les modèles accessibles sur le compte Google. Une clé OpenAI n'est pas compatible avec cette configuration.
+## Configuration de Keycloak
 
-Définir uniquement les variables nécessaires dans le terminal de lancement avant de démarrer. Utiliser le gestionnaire de variables de l'IDE ou cette fonction PowerShell pour éviter d'inscrire les clés dans l'historique.
+1. Créer le realm `ebank` et les rôles de realm `CLIENT` et `CONSEILLER`.
+2. Créer le client `ebank-ui` : public, Standard flow, PKCE `S256`.
+3. Redirect URIs et post logout : `http://127.0.0.1:4200/*`. Web origins : `http://127.0.0.1:4200`.
+4. Dans `ebank-ui-dedicated`, ajouter quatre mappers **Audience** (Included Custom Audience, access token) : `credit-service`, `notification-service`, `customer-service`, `ebank-service`.
+5. Créer les comptes (e-mail vérifié, mot de passe non temporaire choisi localement) :
+
+| Utilisateur | Rôle |
+| --- | --- |
+| `client-a` | CLIENT |
+| `client-b` | CLIENT |
+| `conseiller-c` | CONSEILLER |
+
+![Création du realm](docs/keycloak_creation_de_realm.png)
+![Realm ebank](docs/keycloak_realm.png)
+![Rôles](docs/keycloak_roles.png)
+![Utilisateurs](docs/keycloak_users.png)
+![Création du client](docs/keycloak_client0.png)
+![Client Angular](docs/keycloak_clinet1.png)
+![Mappers d’audience](docs/keycloak_client_scope.png)
+
+L’export partiel du realm (Realm settings → Action → Partial export) n’inclut pas les utilisateurs. Vérifier qu’il ne contient aucun secret avant de le versionner.
+
+![Export partiel](docs/realmExport.png)
+
+## Variables d’environnement
+
+| Variable | Services | Valeur |
+| --- | --- | --- |
+| `TELEGRAM_LINK_SECRET` | Customer, EBank, Credit, Bot | même chaîne aléatoire, 32 caractères minimum |
+| `TELEGRAM_BOT_TOKEN` | Bot | jeton BotFather |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | Bot | facultatif |
+| `KEYCLOAK_ISSUER` | services protégés | par défaut `http://localhost:8080/realms/ebank` |
+| `KAFKA_BOOTSTRAP_SERVERS` | Credit, Notification | `localhost:9092` |
+
+Dans IntelliJ, saisir une variable par ligne, sans guillemets ni espaces.
+
+## Lancement
 
 ```powershell
-function Read-EbankSecret([string]$Label) {
-    $secret = Read-Host $Label -AsSecureString
-    return [System.Net.NetworkCredential]::new('', $secret).Password
-}
-$env:GEMINI_API_KEY = Read-EbankSecret "Cle Gemini"
-$env:GEMINI_MODEL = Read-Host "Identifiant du modele Gemini disponible"
-$env:TELEGRAM_BOT_TOKEN = Read-EbankSecret "Jeton Telegram"
-$env:DISCORD_BOT_TOKEN = Read-EbankSecret "Jeton Discord"
+docker compose -f compose.kafka.yml up -d
 ```
 
-- **Telegram** — Créer un bot de test avec BotFather. Configurer son jeton et utiliser le mode long polling sans webhook ni second consommateur. Envoyer « Liste les clients » en privé. Les messages de groupe sont ignorés.
-- **Discord** — Créer un bot de test avec le [portail développeur](https://discord.com/developers/applications), autoriser Message Content Intent, l'inviter sur un serveur privé avec les droits de lire le salon et d'envoyer des messages. Envoyer `!bank Liste les clients` dans le salon ou écrire en privé. Le connecteur utilise JDA directement. L'historique est séparé par salon et auteur.
-- **HTTP** — Tester [la réponse classique](http://127.0.0.1:9999/EBANK-BOT/chat?query=clients&conversationId=demo) puis [le flux](http://127.0.0.1:9999/EBANK-BOT/chatStream?query=clients&conversationId=demo). La route de streaming fournit du texte brut. Utiliser une valeur distincte de `conversationId` par discussion.
+Démarrer ensuite, dans l’ordre : Keycloak (port 8080), Discovery, Customer, EBank, Credit, Notification, Gateway, EBank Bot. Puis :
 
-![Chat Angular et MCP](docs/chat.png)
+```powershell
+cd ebank-ui
+npm install
+npm start
+```
 
-## Vérifier le projet
+Ouvrir http://127.0.0.1:4200/#credits.
 
-1. Attendre que les quatre applications clientes d'Eureka soient enregistrées. Au premier démarrage, les routes dynamiques peuvent retourner 404 quelques secondes.
-2. Importer [la collection Postman](tests/Ebank.postman_collection.json). Exécuter « Comptes » avant « Compte et titulaire » pour remplir la variable `accountId`. Les deux POST ajoutent des données.
-3. Pour une vérification automatisée sans écriture, exécuter `py -3 tests/verify.py` ou `python3 tests/verify.py` avec Python 3.10+ depuis la racine. Le script vérifie OpenFeign, les deux sessions MCP, les listes et le bot en mode sans clé.
-4. Dans Angular, créer un client, ouvrir son compte, le rechercher et vérifier le détail. Les listes affichent les références abrégées et la fenêtre de détail donne l'UUID entier.
-5. Tester les serveurs MCP dans un client Streamable HTTP sur `http://127.0.0.1:8056/mcp` et `http://127.0.0.1:8057/mcp`. Les outils sont `getAllCustomers`, `getCustomerById`, `saveCustomer`, `getAllBankAccounts`, `getBankAccountById` et `saveBankAccount`.
-6. En lancement manuel, arrêter le service client. Relire un compte par son UUID via Postman. Le titulaire devient `Not Available`. La création d'un compte doit renvoyer 503 et laisser la liste inchangée. Un identifiant client inconnu renvoie 404 lorsque le service est joignable. Redémarrer le service client puis le bot pour réinitialiser la session MCP.
+Topics Kafka : `credit.created` et `credit.decided`, clé = référence de la demande.
 
-### Limites et suite en groupe
+## Droits d’accès
 
-Les données sont volatiles. Redémarrer les services métiers ensemble pour repartir d'un jeu cohérent. Les soldes utilisent le modèle pédagogique existant. Ne pas réutiliser ce stockage pour des transactions réelles. Les API et les bots donnent accès aux données fictives de la démonstration. Ne pas exposer cette version sur Internet.
+| Fonction | Accès |
+| --- | --- |
+| Déposer et consulter ses demandes, notifications | CLIENT |
+| Traiter les demandes, tableau de bord | CONSEILLER |
+| Clients, comptes, assistant web | CONSEILLER |
+| Appels internes et MCP | en-tête `X-Bot-Secret` |
 
-Le parcours de crédit, les rôles Keycloak, l'association Telegram vérifiée, Kafka, les notifications, le tableau de bord conseiller et l'extension sont réservés au travail complémentaire en groupe.
+## Commandes Telegram
+
+| Commande | Effet |
+| --- | --- |
+| `/link CODE` | associer son compte (code créé dans Crédits → Telegram, 5 min) |
+| `/credit` | préparer une demande |
+| `/confirmer` / `/annuler` | déposer ou abandonner |
+| `/statut REFERENCE` | statut d’une de ses demandes (extension choisie) |
+
+La consultation libre des clients et comptes depuis Telegram et Discord est désactivée.
+
+## Captures
+
+### Connexion et espace client
+![Sans session](docs/frontend_credits.png)
+![Connexion](docs/frontend_login.png)
+![Espace client](docs/fronten_credit_after_login.png)
+
+### Telegram
+![Code d’association](docs/telegram_token.png)
+![Association](docs/telgrame_link.png)
+![Saisie](docs/telegrame_credit1.png)
+![Récapitulatif](docs/telegrame_credit2.png)
+![Confirmation](docs/telegrame_credit3.png)
+![Statut](docs/telegrame_statut.png)
+
+### Demandes, conseiller et Kafka
+![Mes demandes](docs/telegrame_credit_4.png)
+![Tableau de bord](docs/conseiller_credit.png)
+![Demandes à traiter](docs/conseiller_credit2.png)
+![Événement Kafka](docs/kafka_notification.png)
+
+### Socle initial (avant protection des API)
+![Eureka](docs/eureka_discovery_service.png)
+![Swagger clients](docs/customerservice%20sawger.png)
+![Swagger comptes](docs/ebank_service_swager.png)
+![Gateway clients](docs/gateway_to_customers.png)
+![Gateway comptes](docs/gateway_to_accounts.png)
+![Assistant](docs/chat.png)
+![Vue d’ensemble](docs/overview.png)
+![OpenFeign](docs/account_id_customer.png)
+![Tolérance aux pannes](docs/ebank_service_tolerance_en_panne.png)
+
+## Scénarios à tester
+
+1. Déposer une demande depuis Angular et une depuis Telegram avec `client-a`.
+2. Arrêter Notification Service, traiter la demande avec le conseiller, redémarrer : la notification doit arriver.
+3. Rejouer un événement, sans doublon attendu :
+   `powershell -ExecutionPolicy Bypass -File .\notification-service\scripts\rejouer.ps1 -ClientId <sub de client-a>`
+4. Vérifier que `client-b` ne voit pas les demandes de `client-a`.
+5. Vérifier les refus : sans jeton (401), mauvais rôle (403).
+6. `/credit` puis `/annuler` : aucune demande créée.
+
+Tests automatisés : `.\mvnw.cmd test` et `npm run build` dans `ebank-ui`. L’ancien script `tests/verify.py` et la collection Postman nécessitent désormais un jeton.
+
+Voir aussi [la recette](docs/RECETTE.md).
