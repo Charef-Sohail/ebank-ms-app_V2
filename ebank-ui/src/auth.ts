@@ -4,7 +4,9 @@ import { catchError, from, switchMap, throwError } from 'rxjs';
 
 // Configuration publique : aucun secret ici.
 const keycloak = new Keycloak({ url: 'http://localhost:8080', realm: 'ebank', clientId: 'ebank-ui' });
-const protectedPrefixes = ['/CREDIT-SERVICE/', '/NOTIFICATION-SERVICE/'];
+const protectedPrefixes = [
+  '/CREDIT-SERVICE/', '/NOTIFICATION-SERVICE/', '/CUSTOMER-SERVICE/', '/EBANK-SERVICE/', '/EBANK-BOT/',
+];
 const home = () => location.origin + '/';
 
 export const auth = {

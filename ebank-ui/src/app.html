@@ -4,7 +4,7 @@
   >
   <small>ESPACE DE GESTION</small>
   <nav>
-    @for (item of nav; track item.id) {
+    @for (item of menu; track item.id) {
     <a [href]="'#'+item.id" [class.active]="page===item"
       ><lucide-icon [img]="item.icon" />{{item.name}}</a
     >

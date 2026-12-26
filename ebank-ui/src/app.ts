@@ -84,7 +84,8 @@ export class App {
     CURRENT_ACCOUNT: 'Courant',
     SAVING_ACCOUNT: 'Épargne',
   };
-  page = this.nav[0];
+  readonly menu = this.nav.filter((n) => auth.isAdvisor || n.id === 'credits');
+  page = this.menu[0];
   clients: Customer[] = [];
   accounts: Account[] = [];
   search = '';
@@ -119,7 +120,7 @@ export class App {
   }
   @HostListener('window:hashchange')
   navigate() {
-    this.page = this.nav.find((n) => n.id === location.hash.slice(1)) ?? this.nav[0];
+    this.page = this.menu.find((n) => n.id === location.hash.slice(1)) ?? this.menu[0];
     this.search = '';
     this.filter = '';
     this.pageNo = 0;
@@ -127,6 +128,7 @@ export class App {
     if (this.dialog?.nativeElement.open) this.dialog.nativeElement.close();
   }
   refresh() {
+    if (!auth.isAdvisor) return;
     this.error = '';
     this.notice = '';
     this.bank.snapshot().subscribe({

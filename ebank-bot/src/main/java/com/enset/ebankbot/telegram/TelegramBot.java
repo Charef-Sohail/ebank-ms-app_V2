@@ -322,7 +322,7 @@ public class TelegramBot {
                         """;
 
                 default ->
-                        "⚠️ Association indisponible.";
+                        "⚠️ Association indisponible." + e.getStatusCode().value();
             };
 
         } catch (RestClientException e) {
