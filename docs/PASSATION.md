@@ -1,3 +1,5 @@
+> **Archive de développement.** Les consignes ci-dessous précèdent la livraison. Utiliser le [guide actuel](../README.md) pour la configuration, les comptes et les fonctionnalités disponibles.
+
 # Passation · Keycloak et suivi Telegram
 
 [Accueil](../README.md) · [Tests à réaliser](RECETTE.md)

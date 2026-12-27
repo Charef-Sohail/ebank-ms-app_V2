@@ -2,32 +2,44 @@
 
 Projet pédagogique · ENSET Mohammedia · Encadrant : Pr. Mohamed Youssfi
 
-**Équipe :** Kawtar Khalouf · Sohail Charef · Hamza Elcadi
+**Équipe :** Kawtar Khallouf · Sohail Charef · Hamza Elcadi
 
 Parcours sécurisé de demande de crédit : dépôt depuis Angular ou Telegram, décision du conseiller, notification du client et suivi du statut.
 
 > Usage local et données fictives uniquement. Ne jamais publier de jeton, clé ou secret.
 
+## Sommaire
+
+[Architecture](#architecture) · [Configuration](#configuration) · [Lancement](#lancement) · [Validation](#validation) · [Captures](#captures)
+
+Chaque lien de la première colonne ouvre le guide du module, avec sa configuration, ses interfaces et les contrôles à effectuer.
+
+| Guide | Port | Responsabilité |
+| --- | --- | --- |
+| [discovery-service](discovery-service/README.md) | 8761 | Registre Eureka et résolution des instances |
+| [gateway-service](gateway-service/README.md) | 9999 | Routage dynamique des appels Angular |
+| [customer-service](customer-service/README.md) | 8056 | Fiches clients et vérification du titulaire |
+| [ebank-service](ebank-service/README.md) | 8057 | Comptes bancaires et consultation du titulaire via OpenFeign |
+| [credit-service](credit-service/README.md) | 8059 | Dépôts Angular et Telegram, décisions, indicateurs et événements |
+| [notification-service](notification-service/README.md) | 8060 | Consommation Kafka et boîte de réception Angular |
+| [ebank-bot](ebank-bot/README.md) | 8058 | Conversation Telegram, appels MCP et assistant conseiller |
+| [ebank-ui](ebank-ui/README.md) | 4200 | Espaces client et conseiller, authentification et notifications |
+
 ## Architecture
 
-![Architecture](docs/architecture.png)
+![Architecture E-Bank](docs/architecture.png)
 
-| Composant | Port |
-| --- | --- |
-| Angular | 4200 |
-| Keycloak | 8080 |
-| Eureka | 8761 |
-| Gateway | 9999 |
-| Customer / EBank Service | 8056 / 8057 |
-| EBank Bot | 8058 |
-| Credit / Notification Service | 8059 / 8060 |
-| Kafka | 9092 |
+- **Angular** obtient un jeton auprès de Keycloak (8080). Le proxy transmet la demande à la Gateway qui résout Crédit via Eureka.
+- **Telegram** utilise le code généré par Angular pour associer une identité. Après confirmation, le bot dépose la demande par MCP. L’extension `/statut` interroge le même service en lecture seule.
+- **Décision**. Crédit enregistre le dossier et l’événement ensemble. Le relais publie sur Kafka (9092). Notifications consomme les décisions et Angular affiche la cloche du client.
 
-## Prérequis
+## Configuration
 
-JDK 21, Docker Desktop, Node.js 22.12+, Keycloak, un bot Telegram de test (@BotFather).
+Prévoir le JDK 21, Docker avec Compose, Node.js 22.12+, npm, une distribution locale Keycloak et un bot de test créé via BotFather. Le dépôt inclut le wrapper Maven et le [fichier Compose Kafka](compose.kafka.yml). Le premier démarrage nécessite le téléchargement des dépendances.
 
-## Configuration de Keycloak
+### Keycloak
+
+Depuis le dossier Keycloak, lancer `.\bin\kc.bat start-dev` sous Windows, puis ouvrir [la console](http://localhost:8080/). Configurer le compte d’administration local au premier démarrage. Le projet fournit des captures de configuration. Le realm doit être créé manuellement.
 
 1. Créer le realm `ebank` et les rôles de realm `CLIENT` et `CONSEILLER`.
 2. Créer le client `ebank-ui` : public, Standard flow, PKCE `S256`.
@@ -41,6 +53,11 @@ JDK 21, Docker Desktop, Node.js 22.12+, Keycloak, un bot Telegram de test (@BotF
 | `client-b` | CLIENT |
 | `conseiller-c` | CONSEILLER |
 
+Après connexion, vérifier les rôles dans `realm_access.roles` et les audiences dans `aud`. La [capture des mappers](docs/keycloak_client_scope.png) illustre une étape intermédiaire. Configurer les quatre audiences de la liste, y compris celles des clients et comptes.
+
+<details>
+<summary>Voir les captures de configuration Keycloak</summary>
+
 ![Création du realm](docs/keycloak_creation_de_realm.png)
 ![Realm ebank](docs/keycloak_realm.png)
 ![Rôles](docs/keycloak_roles.png)
@@ -53,7 +70,9 @@ L’export partiel du realm (Realm settings → Action → Partial export) n’i
 
 ![Export partiel](docs/realmExport.png)
 
-## Variables d’environnement
+</details>
+
+### Variables d’environnement
 
 | Variable | Services | Valeur |
 | --- | --- | --- |
@@ -65,25 +84,65 @@ L’export partiel du realm (Realm settings → Action → Partial export) n’i
 
 Dans IntelliJ, saisir une variable par ligne, sans guillemets ni espaces.
 
+Pour créer une valeur aléatoire commune sous PowerShell, exécuter une seule fois dans une session privée, puis reporter la même valeur dans les quatre configurations locales.
+
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+$rng.Dispose()
+$env:TELEGRAM_LINK_SECRET = [Convert]::ToBase64String($bytes)
+```
+
+Une variable `$env:` est limitée au terminal et à ses processus enfants. Ne pas générer quatre secrets différents. Ne pas copier ce secret dans la commande Telegram `/link`.
+
 ## Lancement
+
+### 1. Démarrer et vérifier Kafka
+
+Depuis la racine du projet, dans PowerShell
 
 ```powershell
 docker compose -f compose.kafka.yml up -d
+docker compose -f compose.kafka.yml ps -a
+docker compose -f compose.kafka.yml logs kafka-init
+docker exec ebank-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 --list
 ```
 
-Démarrer ensuite, dans l’ordre : Keycloak (port 8080), Discovery, Customer, EBank, Credit, Notification, Gateway, EBank Bot. Puis :
+Le broker doit devenir sain et `kafka-init` terminer avec le code 0. Apache Kafka 4.1.2 fonctionne en mode KRaft local. Les applications utilisent `localhost:9092` et les commandes dans le conteneur `kafka:29092`. Les deux topics ont chacun trois partitions et un facteur de réplication de 1.
+
+| Topic | Producteur | Clé | Destination |
+| --- | --- | --- | --- |
+| `credit.created` | Crédit, après dépôt | UUID du crédit | Flux des créations |
+| `credit.decided` | Crédit, après décision | UUID du crédit | Groupe `notification-service-group` |
+
+### 2. Lancer les sept applications Spring Boot
+
+Avec Keycloak actif, exécuter chaque ligne dans un terminal distinct à la racine, avec ses variables. Dans IntelliJ, les classes de démarrage sont accessibles depuis chaque guide. Garder les mêmes dossiers de travail pour les bases H2 fichier.
+
+```powershell
+.\mvnw.cmd -f discovery-service/pom.xml spring-boot:run
+.\mvnw.cmd -f customer-service/pom.xml spring-boot:run
+.\mvnw.cmd -f ebank-service/pom.xml spring-boot:run
+.\mvnw.cmd -f credit-service/pom.xml spring-boot:run
+.\mvnw.cmd -f notification-service/pom.xml spring-boot:run
+.\mvnw.cmd -f gateway-service/pom.xml spring-boot:run
+.\mvnw.cmd -f ebank-bot/pom.xml spring-boot:run
+```
+
+Contrôler [Eureka](http://127.0.0.1:8761/), [Crédit](http://127.0.0.1:8059/actuator/health), [Notifications](http://127.0.0.1:8060/actuator/health) et [le bot via la Gateway](http://127.0.0.1:9999/EBANK-BOT/mode).
+
+### 3. Démarrer Angular
 
 ```powershell
 cd ebank-ui
-npm install
+npm ci
 npm start
 ```
 
-Ouvrir http://127.0.0.1:4200/#credits.
+Ouvrir [l’espace Crédits](http://127.0.0.1:4200/#credits). Pour arrêter la pile, interrompre les processus applicatifs puis exécuter `docker compose -f compose.kafka.yml down` depuis la racine. Conserver le volume Kafka pour la reprise.
 
-Topics Kafka : `credit.created` et `credit.decided`, clé = référence de la demande.
-
-## Droits d’accès
+### Droits d’accès
 
 | Fonction | Accès |
 | --- | --- |
@@ -92,7 +151,7 @@ Topics Kafka : `credit.created` et `credit.decided`, clé = référence de la de
 | Clients, comptes, assistant web | CONSEILLER |
 | Appels internes et MCP | en-tête `X-Bot-Secret` |
 
-## Commandes Telegram
+### Commandes Telegram
 
 | Commande | Effet |
 | --- | --- |
@@ -103,7 +162,32 @@ Topics Kafka : `credit.created` et `credit.decided`, clé = référence de la de
 
 La consultation libre des clients et comptes depuis Telegram et Discord est désactivée.
 
+## Validation
+
+Suivre la [recette détaillée](docs/RECETTE.md) dans trois sessions séparées. Les résultats ci-dessous sont les critères de validation.
+
+| Action | Résultat attendu |
+| --- | --- |
+| A dépose sur Angular puis sur Telegram | Deux références distinctes, même titulaire, deux créations Kafka |
+| A interrompt une autre demande avant confirmation | Aucun dossier supplémentaire |
+| B consulte la référence de A | `404`. Un appel anonyme à l’historique renvoie `401` |
+| A tente de consulter les indicateurs ou de décider | `403` dans les deux cas |
+| Arrêter Notifications, faire accepter le dossier Telegram avec motif | Compteurs actualisés, statut final visible, seconde décision refusée (`409`) |
+| Relancer Notifications puis rejouer la décision à `eventId` constant | Une notification unique, état de lecture conservé |
+| Utiliser `/statut` sur un dossier personnel puis étranger | Statut du premier, aucune information sur le second |
+
+À la racine, `.\mvnw.cmd test` lance les tests Java. Dans `ebank-ui`, `npm run build` contrôle la compilation. Les anciens exemples Postman et `tests/verify.py` nécessitent une adaptation aux jetons et rôles actuels.
+
 ## Captures
+
+### Décision du conseiller et suivi client
+
+Extraits de la démonstration du 26 décembre 2026. Le dossier Telegram de 20 000 MAD sur 24 mois est accepté. La demande Web de 10 000 MAD sur 12 mois reste en attente.
+
+| Avant la décision | Après la décision |
+| --- | --- |
+| ![Deux demandes en attente](docs/demo/232.jpg) | ![Une acceptation et une attente](docs/demo/274.jpg) |
+| [Notification dans Angular](docs/demo/350.jpg) | [Historique du client](docs/demo/528.jpg) |
 
 ### Connexion et espace client
 ![Sans session](docs/frontend_credits.png)
@@ -135,16 +219,4 @@ La consultation libre des clients et comptes depuis Telegram et Discord est dés
 ![OpenFeign](docs/account_id_customer.png)
 ![Tolérance aux pannes](docs/ebank_service_tolerance_en_panne.png)
 
-## Scénarios à tester
-
-1. Déposer une demande depuis Angular et une depuis Telegram avec `client-a`.
-2. Arrêter Notification Service, traiter la demande avec le conseiller, redémarrer : la notification doit arriver.
-3. Rejouer un événement, sans doublon attendu :
-   `powershell -ExecutionPolicy Bypass -File .\notification-service\scripts\rejouer.ps1 -ClientId <sub de client-a>`
-4. Vérifier que `client-b` ne voit pas les demandes de `client-a`.
-5. Vérifier les refus : sans jeton (401), mauvais rôle (403).
-6. `/credit` puis `/annuler` : aucune demande créée.
-
-Tests automatisés : `.\mvnw.cmd test` et `npm run build` dans `ebank-ui`. L’ancien script `tests/verify.py` et la collection Postman nécessitent désormais un jeton.
-
-Voir aussi [la recette](docs/RECETTE.md).
+[Retour au sommaire](#sommaire)

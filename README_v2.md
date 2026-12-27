@@ -1,3 +1,5 @@
+> **Archive de développement.** Les consignes ci-dessous précèdent la livraison. Utiliser le [guide actuel](README.md) pour la configuration, les comptes et les fonctionnalités disponibles.
+
 # E-Bank · Crédits, assistant MCP et notifications
 
 Projet pédagogique de groupe · ENSET Mohammedia · Base initiale de Sohail Charef.

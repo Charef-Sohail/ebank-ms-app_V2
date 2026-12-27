@@ -1,8 +1,8 @@
-# Recette en binôme · E-Bank
+# Recette de validation · E-Bank
 
 [Installation](../README.md) · [Travaux Keycloak et extension](PASSATION.md)
 
-**État initial : à exécuter.** Relever le commit avec `git rev-parse --short HEAD`. Noter la date, la version de Keycloak et les résultats au bas de cette page. Utiliser exclusivement des données fictives. Ne pas capturer les jetons, les codes d’association, les en-têtes ou les secrets.
+**Procédure à reproduire sur la version livrée.** Relever le commit avec `git rev-parse --short HEAD`. Noter la date, la version de Keycloak et les résultats au bas de cette page. Utiliser exclusivement des données fictives. Ne pas capturer les jetons, les codes d’association, les en-têtes ou les secrets.
 
 ## 1. Avant de déposer
 
@@ -69,14 +69,18 @@ if ($LASTEXITCODE -ne 0) { throw "Echec de publication" }
 
 7. Vérifier l’arrivée de la nouvelle copie dans le terminal Kafka. Actualiser la cloche. Le même `eventId` apparaît une seule fois et reste lu. L’API de A doit confirmer le même compteur. Pour un exercice indépendant avec un événement fictif, voir [le script livré](../notification-service/scripts/rejouer.ps1). Le script génère de nouveaux identifiants par défaut.
 
-## 5. Démontrer l’extension après son développement
+## 5. Démontrer l’extension
 
 - [ ] Depuis le Telegram associé à A, envoyer `/statut` suivi de la référence W, puis T. Résultats attendus : en attente et acceptée.
 - [ ] Refuser W avec un motif et vérifier son nouveau statut depuis Telegram.
 - [ ] Depuis un second compte Telegram associé à B, demander T. Vérifier la même réponse que pour une référence inconnue et l’absence de motif ou d’identité de A.
 - [ ] Tester une référence mal formée et un utilisateur non lié. Une consultation ne doit publier aucun événement de crédit.
 
-## 6. Preuves à joindre
+## 6. Preuves de démonstration
+
+[Avant décision](demo/232.jpg) · [Après décision](demo/274.jpg) · [Notification](demo/350.jpg) · [Historique](demo/528.jpg)
+
+Les captures illustrent un parcours avec des montants différents des exemples de cette recette. Le tableau suivant sert à consigner une nouvelle exécution.
 
 Enregistrer les captures anonymisées sous `docs/demo/`, puis ajouter leurs liens ici. Les illustrations du projet initial dans le README ne valident pas ces tests.
 
